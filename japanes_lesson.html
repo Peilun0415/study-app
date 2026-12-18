@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>初學者日文學習與測驗系統 - v4.0 N5進階形容詞版</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Noto Sans TC', 'Noto Sans JP', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- 導覽列 -->
+    <header class="bg-indigo-600 text-white shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-white text-indigo-600 p-2 rounded-lg font-bold text-xl shadow-inner">
+                    あ
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-wider">日文新手村</h1>
+                    <p class="text-xs text-indigo-200">零基礎起步 · 穩紮穩打學習系統 (v5.0 N5時態大師版)</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-2 bg-indigo-700 px-3 py-1.5 rounded-full text-sm">
+                <i class="fa-solid fa-graduation-cap"></i>
+                <span id="nav-progress">進度: 第 1 課 / 8 課</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 py-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+        
+        <!-- 左側側邊欄：課程大綱與導覽 -->
+        <aside class="md:col-span-1 space-y-4">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                <h3 class="font-bold text-lg mb-3 text-slate-700 flex items-center">
+                    <i class="fa-solid fa-map-marked-alt text-indigo-500 mr-2"></i>
+                    學習地圖
+                </h3>
+                <div class="space-y-2" id="course-menu">
+                    <!-- 課程按鈕會由 JS 動態生成 -->
+                </div>
+            </div>
+
+            <!-- 學習心法/小提示 -->
+            <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-4 border border-amber-100">
+                <h4 class="font-bold text-amber-800 text-sm mb-1.5 flex items-center">
+                    <i class="fa-solid fa-lightbulb mr-1.5"></i> 學習小撇步
+                </h4>
+                <p class="text-xs text-amber-700 leading-relaxed" id="tips-box">
+                    載入中...
+                </p>
+            </div>
+        </aside>
+
+        <!-- 右側主內容區 -->
+        <section class="md:col-span-3 space-y-6">
+            
+            <!-- 課堂標題與簡介 -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full uppercase tracking-wider" id="lesson-tag">Lesson 1</span>
+                        <h2 class="text-2xl font-bold mt-2 text-slate-800" id="lesson-title">載入中...</h2>
+                    </div>
+                </div>
+                <p class="text-slate-600 mt-2 text-sm leading-relaxed" id="lesson-desc">
+                    載入中...
+                </p>
+            </div>
+
+            <!-- 頁籤切換 -->
+            <div class="flex border-b border-slate-200">
+                <button onclick="switchTab('lecture')" id="tab-lecture" class="px-5 py-3 font-semibold text-sm transition-all border-b-2 border-indigo-600 text-indigo-600">
+                    <i class="fa-solid fa-book-open mr-1.5"></i>核心講義
+                </button>
+                <button onclick="switchTab('vocab')" id="tab-vocab" class="px-5 py-3 font-semibold text-sm transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-700">
+                    <i class="fa-solid fa-clone mr-1.5"></i>實用單字卡
+                </button>
+                <button onclick="switchTab('quiz')" id="tab-quiz" class="px-5 py-3 font-semibold text-sm transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center">
+                    <i class="fa-solid fa-clipboard-question mr-1.5"></i>挑戰測驗
+                    <span id="quiz-status-badge" class="ml-1.5 bg-amber-100 text-amber-800 text-xs px-1.5 py-0.5 rounded-full font-normal">待完成</span>
+                </button>
+            </div>
+
+            <!-- 區塊一：核心講義 -->
+            <div id="panel-lecture" class="space-y-6">
+                <!-- 由 JS 動態替換 -->
+            </div>
+
+            <!-- 區塊二：實用單字卡 -->
+            <div id="panel-vocab" class="space-y-6 hidden">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                    <h3 class="font-bold text-lg text-slate-800 mb-2">本課核心字彙</h3>
+                    <p class="text-sm text-slate-500 mb-6">點擊字卡可以翻面查看中文解釋與羅馬拼音，多點幾次加深記憶！</p>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4" id="vocab-container">
+                        <!-- 單字卡由 JS 動態生成 -->
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center bg-indigo-50 p-4 rounded-xl">
+                    <div class="text-xs text-indigo-800">
+                        <i class="fa-solid fa-info-circle mr-1"></i>
+                        提示：背完單字後，就可以前往「挑戰測驗」驗收成果囉！
+                    </div>
+                    <button onclick="switchTab('quiz')" class="bg-indigo-600 text-white font-semibold px-5 py-2.5 rounded-lg shadow-sm hover:bg-indigo-700 transition flex items-center text-sm">
+                        前往測驗 <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 區塊三：隨堂測驗 -->
+            <div id="panel-quiz" class="space-y-6 hidden">
+                <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="font-bold text-xl text-slate-800" id="quiz-panel-title">今日挑戰</h3>
+                        <span id="quiz-score" class="text-sm font-semibold bg-slate-100 text-slate-600 px-3 py-1 rounded-full">得分：-- / --</span>
+                    </div>
+
+                    <div id="quiz-container" class="space-y-8">
+                        <!-- 題目會由 JS 動態生成 -->
+                    </div>
+
+                    <!-- 提交按鈕與結果顯示 -->
+                    <div class="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4">
+                        <div id="quiz-summary" class="hidden text-sm font-semibold">
+                            <!-- 由 JS 更新結果文字 -->
+                        </div>
+                        <div class="flex space-x-3 w-full sm:w-auto">
+                            <button id="btn-submit-quiz" onclick="checkAnswers()" class="w-full sm:w-auto bg-emerald-600 text-white font-semibold px-6 py-3 rounded-xl shadow-sm hover:bg-emerald-700 transition">
+                                送出答案並批改
+                            </button>
+                            <button id="btn-reset-quiz" onclick="resetQuiz()" class="hidden w-full sm:w-auto bg-slate-200 text-slate-700 font-semibold px-6 py-3 rounded-xl hover:bg-slate-300 transition">
+                                重新挑戰
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-slate-800 text-slate-400 py-6 border-t border-slate-700 text-center text-sm">
+        <div class="max-w-6xl mx-auto px-4">
+            <p>© 2026 日文新手村 - 伴你穩步前進的學習夥伴</p>
+            <p class="text-xs text-slate-500 mt-1">為了提供最佳行動端體驗，本介面已優化按鈕點擊範圍與自適應版面</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript 邏輯 -->
+    <script>
+        // 1. 課程資料庫
+        const courseData = {
+            lesson1: {
+                tag: "Lesson 1",
+                title: "我是台灣人（自我介紹與基礎名詞）",
+                desc: "學習如何介紹自己的姓名、國籍與職業。這是所有日文會話的出發點！",
+                tip: "日文的「は」在當助詞時讀作「wa」。它是用來標示「主題」的，就像在跟對方說「關於後面這件事啊...」一樣。",
+                vocab: [
+                    { kanji: "私", kana: "わたし", romaji: "watashi", meaning: "我" },
+                    { kanji: "あなた", kana: "あなた", romaji: "anata", meaning: "你" },
+                    { kanji: "台湾人", kana: "たいわんじん", romaji: "taiwan-jin", meaning: "台灣人" },
+                    { kanji: "日本人", kana: "にほんじん", romaji: "nihon-jin", meaning: "日本人" },
+                    { kanji: "学生", kana: "がくせい", romaji: "gakusei", meaning: "學生" },
+                    { kanji: "エンジニア", kana: "えんじにあ", romaji: "enjinia", meaning: "工程師" },
+                    { kanji: "先生", kana: "せんせい", romaji: "sensei", meaning: "老師" },
+                    { kanji: "はい", kana: "はい", romaji: "hai", meaning: "是的（表示贊同）" },
+                    { kanji: "いいえ", kana: "いいえ", romaji: "iie", meaning: "不、不是（表示否定）" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            句型 1：【名詞 A】は【名詞 B】です（A是B）
+                        </h3>
+                        <p class="text-sm text-slate-600">這是日文最基礎的肯定句，用來表示身分、國籍、職業等。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono">例句</span>
+                                <span class="text-lg font-bold text-indigo-900">私<span class="text-xs text-indigo-500 block">（わたし）</span></span>
+                                <span class="text-lg font-bold text-amber-600">は</span>
+                                <span class="text-lg font-bold text-indigo-900">台湾人<span class="text-xs text-indigo-500 block">（たいわんじん）</span></span>
+                                <span class="text-lg font-bold text-indigo-600">です。</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">（我是台灣人。/ Watashi wa taiwan-jin desu.）</p>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            句型 2：【名詞 A】は【名詞 B】じゃありません（A不是B）
+                        </h3>
+                        <p class="text-sm text-slate-600">「じゃありません」是「です」的否定形，日常會話中最常用的否定說法。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded font-mono">例句</span>
+                                <span class="text-lg font-bold text-indigo-900">私<span class="text-xs text-indigo-500 block">（わたし）</span></span>
+                                <span class="text-lg font-bold text-amber-600">は</span>
+                                <span class="text-lg font-bold text-indigo-900">日本人<span class="text-xs text-indigo-500 block">（にほんじん）</span></span>
+                                <span class="text-lg font-bold text-rose-600">じゃありません。</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">（我不是日本人。/ Watashi wa nihon-jin ja arimasen.）</p>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            句型 3：【名詞 A】は【名詞 B】ですか（A是B嗎？）
+                        </h3>
+                        <p class="text-sm text-slate-600">日文的問句非常簡單，只要在肯定句尾加上表示疑問的「か」即可，句尾要上揚，句號不變。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-mono">例句</span>
+                                <span class="text-lg font-bold text-indigo-900">あなた</span>
+                                <span class="text-lg font-bold text-amber-600">は</span>
+                                <span class="text-lg font-bold text-indigo-900">学生<span class="text-xs text-indigo-500 block">（がくせい）</span></span>
+                                <span class="text-lg font-bold text-indigo-600">ですか。</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">（你是學生嗎？ / Anata wa gakusei desu ka.）</p>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「私は学生です。」這句話的中文意思是什麼？",
+                        options: ["我是工程師", "我是老師", "我是學生", "你不是學生"],
+                        correct: 2,
+                        explanation: "「学生（がくせい）」是學生，「です」表示肯定，因此「私は学生です」代表「我是學生」。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "如果要問對方：「你是日本人嗎？」，以下哪一個句子最正確？",
+                        options: [
+                            "あなたは日本人です。",
+                            "あなたは日本人ですか。",
+                            "あなたは日本人じゃありません。",
+                            "私は日本人ですか。"
+                        ],
+                        correct: 1,
+                        explanation: "問句需要在句尾加上「か」。選項2「あなたは日本人ですか」意為「你是日本人嗎？」。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「我不是老師」翻譯成日文（可寫平假名或漢字）：",
+                        placeholder: "提示：私 は 先生...",
+                        correctAnswers: ["私は先生じゃありません", "わたしはせんせいじゃありません", "私は先生じゃありません。"],
+                        explanation: "「我（私/わたし）」+「は」+「老師（先生/せんせい）」+「じゃありません（不是）」。"
+                    }
+                ]
+            },
+            lesson2: {
+                tag: "Lesson 2",
+                title: "這是一支筆（指示代名詞這/那/哪個）",
+                desc: "學會指著物品說「這是...」「那是...」，在買東西與問路時最常派上用場！",
+                tip: "これ（這個-離說者近）、それ（那個-離聽者近）、あれ（那個-離雙方都遠），只要記住「こ・そ・あ」的相對距離關係就很簡單喔！",
+                vocab: [
+                    { kanji: "これ", kana: "これ", romaji: "kore", meaning: "這個（靠近說話者）" },
+                    { kanji: "それ", kana: "それ", romaji: "sore", meaning: "那個（靠近聽話者）" },
+                    { kanji: "あれ", kana: "あれ", romaji: "are", meaning: "那個（遠離雙方）" },
+                    { kanji: "本", kana: "ほん", romaji: "hon", meaning: "書" },
+                    { kanji: "ペン", kana: "ぺん", romaji: "pen", meaning: "筆" },
+                    { kanji: "スマホ", kana: "すまほ", romaji: "sumaho", meaning: "智慧型手機" },
+                    { kanji: "何", kana: "なに/なん", romaji: "nani/nan", meaning: "什麼" },
+                    { kanji: "鍵", kana: "かぎ", romaji: "kagi", meaning: "鑰匙" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            事物指示代名詞：「これ・それ・あれ」
+                        </h3>
+                        <p class="text-sm text-slate-600">日文依據與說話者、聽話者的距離，將「這個/那個」分成三種：</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-2">
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                                <h4 class="font-bold text-blue-800">1. これ (Kore) - 這個</h4>
+                                <p class="text-xs text-blue-700 mt-1">在說話者自己身邊的物品。</p>
+                                <p class="text-sm font-bold text-blue-900 mt-2">これは本です。<br><span class="text-xs font-normal text-slate-500">（這是書。）</span></p>
+                            </div>
+                            <div class="bg-amber-50 p-4 rounded-xl border border-amber-100">
+                                <h4 class="font-bold text-amber-800">2. それ (Sore) - 那個</h4>
+                                <p class="text-xs text-amber-700 mt-1">在聽話者身邊（或稍遠）的物品。</p>
+                                <p class="text-sm font-bold text-amber-900 mt-2">それはスマホです。<br><span class="text-xs font-normal text-slate-500">（那是手機。）</span></p>
+                            </div>
+                            <div class="bg-rose-50 p-4 rounded-xl border border-rose-100">
+                                <h4 class="font-bold text-rose-800">3. あれ (Are) - 那個</h4>
+                                <p class="text-xs text-rose-700 mt-1">離說話者、聽話者都很遠的物品。</p>
+                                <p class="text-sm font-bold text-rose-900 mt-2">あれは鍵です。<br><span class="text-xs font-normal text-slate-500">（那是鑰匙。）</span></p>
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            問句：這是什麼？（これは何ですか）
+                        </h3>
+                        <p class="text-sm text-slate-600">「何（なん / nan）」是日文的疑問詞「什麼」。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-mono">問句</span>
+                                <span class="text-lg font-bold text-indigo-900">これは</span>
+                                <span class="text-lg font-bold text-rose-600">何<span class="text-xs text-rose-500 block">（なん）</span></span>
+                                <span class="text-lg font-bold text-indigo-600">ですか。</span>
+                            </div>
+                            <div class="flex items-baseline space-x-2 mt-2 pt-2 border-t border-slate-200">
+                                <span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">答句</span>
+                                <span class="text-lg font-bold text-indigo-900">これは</span>
+                                <span class="text-lg font-bold text-indigo-900">ペンです。</span>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "當一樣東西就在你手上，你要向遠處的朋友介紹時，應該用哪一個字？",
+                        options: ["これ", "それ", "あれ", "何"],
+                        correct: 0,
+                        explanation: "東西在說話者自己手上（身邊），要用代表「這個」的「これ」。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "「それは何ですか。」這句話的正確中文意思是？",
+                        options: ["這是一本書嗎？", "那是筆嗎？", "那是什麼？", "這是不是鑰匙？"],
+                        correct: 2,
+                        explanation: "「それ」是「那個」，「何ですか」是「是什麼？」，合起來就是「那是什麼？」。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「那是手機（スマホ）。」翻譯成日文（指著離雙方都很遠的手機）：",
+                        placeholder: "提示：あれ...",
+                        correctAnswers: ["あれはスマホです", "あれはスマホです。", "あれはすまほです"],
+                        explanation: "離雙方都很遠，要用「あれ」；「手機」是「スマホ」。整句為「あれはスマホです」。"
+                    }
+                ]
+            },
+            lesson3: {
+                tag: "Lesson 3",
+                title: "這是我的手機（助詞「の」的用法）",
+                desc: "學會如何用日文表示「所有權」或「屬性」，例如「我的」、「台灣的」。",
+                tip: "日文的「の」跟中文的「的」非常像，但它還能用來連結兩個名詞（例如：日文老師 = 日本語の先生）。",
+                vocab: [
+                    { kanji: "～の", kana: "の", romaji: "no", meaning: "的（表示所有權、屬性、關係）" },
+                    { kanji: "日本語", kana: "にほんご", romaji: "nihongo", meaning: "日語" },
+                    { kanji: "私の", kana: "わたしの", romaji: "watashi no", meaning: "我的" },
+                    { kanji: "誰", kana: "だれ", romaji: "dare", meaning: "誰" },
+                    { kanji: "友達", kana: "ともだち", romaji: "tomodachi", meaning: "朋友" },
+                    { kanji: "車", kana: "くるま", romaji: "kuruma", meaning: "車子" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            助詞「の」：連結名詞 (Noun A の Noun B)
+                        </h3>
+                        <p class="text-sm text-slate-600">「の」主要有兩大核心用法：</p>
+                        
+                        <div class="space-y-3">
+                            <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                                <h4 class="font-bold text-indigo-700">用法 1：表示所有權（...的）</h4>
+                                <p class="text-sm mt-1">這是大家最熟悉的用法。</p>
+                                <p class="text-base font-bold text-slate-800 mt-2">これは<span class="text-indigo-600">私（わたし）の</span>スマホです。</p>
+                                <p class="text-xs text-slate-500">（這是我的手機。/ Kore wa watashi no sumaho desu.）</p>
+                            </div>
+
+                            <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
+                                <h4 class="font-bold text-indigo-700">用法 2：表示屬性、內容或關聯</h4>
+                                <p class="text-sm mt-1">中文有時不翻譯成「的」，但日文兩個名詞相連時一定要加「の」。</p>
+                                <p class="text-base font-bold text-slate-800 mt-2">彼は<span class="text-indigo-600">日本語（にほんご）の</span>先生です。</p>
+                                <p class="text-xs text-slate-500">（他是日語老師。※注意：中文不說「日語的老師」，但日文必須用「の」連接。）</p>
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            問句：這是誰的？（これは誰のものですか）
+                        </h3>
+                        <p class="text-sm text-slate-600">「誰（だれ / dare）」表示「誰」。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-mono">問</span>
+                                <span class="text-lg font-bold text-indigo-900">これは</span>
+                                <span class="text-lg font-bold text-rose-600">誰<span class="text-xs text-rose-500 block">（だれ）</span></span>
+                                <span class="text-lg font-bold text-indigo-900">の車ですか。</span>
+                            </div>
+                            <div class="flex items-baseline space-x-2 mt-2 pt-2 border-t border-slate-200">
+                                <span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">答</span>
+                                <span class="text-lg font-bold text-indigo-900">這是私の車です。</span>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「日本語の先生」正確的中文意思是？",
+                        options: ["日本的老師", "日語老師", "不會日文的老師", "我朋友的老師"],
+                        correct: 1,
+                        explanation: "「日本語（にほんご）」是日語，「の」連結兩個名詞，「先生（せんせい）」是老師，所以是「日語老師」。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "要把「這是誰的手機？」翻譯成日文，哪一個句子最適合？",
+                        options: [
+                            "これは私のスマホですか。",
+                            "這是何スマホですか。",
+                            "これは誰のスマホですか。",
+                            "那是誰的手機呢？"
+                        ],
+                        correct: 2,
+                        explanation: "疑問詞「誰（だれ）」表示誰，配合「の」表示「誰的」。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「那是朋友的車子（車/くるま）。」翻譯成日文：",
+                        placeholder: "提示：それ は 友達...",
+                        correctAnswers: ["那是朋友的車子", "那是友達の車です", "それはともだちのくるまです", "那是友達の車です。"],
+                        explanation: "「那是（それは）」+「朋友的車子（友達の車/ともだちのくるま）」+「です」。"
+                    }
+                ]
+            },
+            lesson4: {
+                tag: "Lesson 4",
+                title: "這個多少錢？（數字與購物句型）",
+                desc: "學會日文基礎數字、百千萬元的大寫讀法，以及問價格與表示「也」的助詞「も」！",
+                tip: "日文的數字「萬」讀作「まん (man)」，但「千」要讀作「せん (sen)」。「這個也是」可以說「これもです」。",
+                vocab: [
+                    { kanji: "百", kana: "ひゃく", romaji: "hyaku", meaning: "百 (100)" },
+                    { kanji: "千", kana: "せん", romaji: "sen", meaning: "千 (1,000)" },
+                    { kanji: "万", kana: "まん", romaji: "man", meaning: "萬 (10,000)" },
+                    { kanji: "いくら", kana: "いくら", romaji: "ikura", meaning: "多少錢" },
+                    { kanji: "円", kana: "えん", romaji: "en", meaning: "日圓 (Yen)" },
+                    { kanji: "お茶", kana: "おちゃ", romaji: "ocha", meaning: "茶" },
+                    { kanji: "ビール", kana: "びーる", romaji: "biiru", meaning: "啤酒" },
+                    { kanji: "～も", kana: "も", romaji: "mo", meaning: "也（代替助詞は，表示相同情況）" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            句型 1：【物品】は いくらですか（這多少錢？）
+                        </h3>
+                        <p class="text-sm text-slate-600">當你想問某個東西價格時，可以使用這個經典的購物句型！</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono">例句</span>
+                                <span class="text-lg font-bold text-indigo-900">このお茶<span class="text-xs text-indigo-500 block">（おちゃ）</span></span>
+                                <span class="text-lg font-bold text-amber-600">は</span>
+                                <span class="text-lg font-bold text-indigo-900">いくらですか。</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">（這瓶茶多少錢？ / Kono ocha wa ikura desu ka.）</p>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            日幣金額大數進位法
+                        </h3>
+                        <p class="text-sm text-slate-600">日元金額中常遇到百、千、萬的進位，發音一定要記熟：</p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-2 text-center">
+                            <div class="bg-slate-50 p-3 rounded-xl border">
+                                <div class="text-xs text-slate-400">100 円</div>
+                                <div class="text-lg font-bold text-indigo-900">百（ひゃく）円</div>
+                                <div class="text-xs text-indigo-600">hyaku-en</div>
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-xl border">
+                                <div class="text-xs text-slate-400">1,000 円</div>
+                                <div class="text-lg font-bold text-indigo-900">千（せん）円</div>
+                                <div class="text-xs text-indigo-600">sen-en</div>
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-xl border">
+                                <div class="text-xs text-slate-400">10,000 円</div>
+                                <div class="text-lg font-bold text-indigo-900">一万（いちまん）円</div>
+                                <div class="text-xs text-indigo-600">ichiman-en</div>
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            句型 2：助詞「も」（也...）
+                        </h3>
+                        <p class="text-sm text-slate-600">當後者跟前者的狀態或屬性相同時，我們會將原本的助詞「は」替換成「も」。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">例句</span>
+                                <span class="text-base text-slate-600">這個是150円。</span>
+                                <span class="text-base font-bold text-indigo-900">これも150円です。</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">（這個「也」是150日圓。/ Kore mo hyakugoju-en desu.）</p>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「お茶は千円です。」這句話的正確價格是多少日幣？",
+                        options: ["100 円", "1,000 円", "10,000 円", "500 円"],
+                        correct: 1,
+                        explanation: "「千」讀作「せん (sen)」，意為1,000。「千円」即是 1,000日圓。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "如果要用日文表達「我也是台灣人。」，以下哪句最精確？",
+                        options: [
+                            "私は台灣人です。",
+                            "私も台湾人です。",
+                            "私は台湾人じゃありません。",
+                            "這是台灣人嗎？"
+                        ],
+                        correct: 1,
+                        explanation: "「也」要使用助詞「も」替換「は」。因此「私も台灣人です」才是正確答案。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「這個多少錢？」翻譯成日文（可用平假名或漢字）：",
+                        placeholder: "提示：これ は...",
+                        correctAnswers: ["這是いくらですか", "これはいくらですか。", "これはいぐらですか", "これはいくらですか"],
+                        explanation: "「這個（これ）」+「は」+「多少錢（いくら）」+「ですか」。答案為「これはいくらですか」。"
+                    }
+                ]
+            },
+            lesson5: {
+                tag: "Lesson 5",
+                title: "我每天7點起床（時間與基本動詞ます形）",
+                desc: "恭喜來到動詞的第一課！學會如何說明幾點起床、睡覺、去哪裡，開啟你的生活會話門戶！",
+                tip: "日文的動詞放在句子最後面。表示時間點時要加助詞「に (ni)」，表示移動方向要加助詞「へ (he，讀作e)」。",
+                vocab: [
+                    { kanji: "起きる", kana: "おきます", romaji: "okimasu", meaning: "起床（ます形）" },
+                    { kanji: "寢る", kana: "ねます", romaji: "nemasu", meaning: "睡覺（ます形）" },
+                    { kanji: "行く", kana: "いきます", romaji: "ikimasu", meaning: "去、前往（ます形）" },
+                    { kanji: "毎日", kana: "まいにち", romaji: "mainichi", meaning: "每天" },
+                    { kanji: "～時", kana: "～じ", romaji: "ji", meaning: "～點鐘" },
+                    { kanji: "～に", kana: "に", romaji: "ni", meaning: "助詞（用於特定的時間點後面）" },
+                    { kanji: "～へ", kana: "へ(え)", romaji: "e", meaning: "助詞（表示移動的方向，如：去日本）" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            句型 1：【時間點】に 【動詞ます】（在幾點做某事）
+                        </h3>
+                        <p class="text-sm text-slate-600">表示特定的、帶有數字的時間點時，必須在其後面加上助詞 <strong class="text-indigo-600">に</strong>。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono">例句</span>
+                                <span class="text-lg font-bold text-indigo-900">7時（しちじ）</span>
+                                <span class="text-lg font-bold text-rose-500">に</span>
+                                <span class="text-lg font-bold text-indigo-900">起きます。</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">（在 7 點起床。/ Shichiji ni okimasu. ※注意：7點要讀作「しちじ (shichiji)」，而非「ななじ」）</p>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            句型 2：【場所】へ 行きます（去、前往某個目的地）
+                        </h3>
+                        <p class="text-sm text-slate-600">表示移動的方向與目的地時，要在該地點後面加上方向助詞 <strong class="text-indigo-600">へ（讀作 e）</strong>。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <div class="flex items-baseline space-x-2">
+                                <span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">例句</span>
+                                <span class="text-lg font-bold text-indigo-900">台湾（たいわん）</span>
+                                <span class="text-lg font-bold text-indigo-600">へ</span>
+                                <span class="text-lg font-bold text-indigo-900">行きます。</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">（去台灣。/ Taiwan e ikimasu.）</p>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「私は11時に寢ます。」的中文意思是什麼？",
+                        options: ["我 11 點起床", "我 11 點去日本", "我 11 點睡覺", "我每天睡 11 個小時"],
+                        correct: 2,
+                        explanation: "「11時（じゅういちじ）」指11點，「に」表示時間點，「寝ます（ねます）」指睡覺，因此整句意思是「我 11 點睡覺」。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "在助詞用法中，寫作「へ」的字應該讀作什麼音？",
+                        options: ["he", "e (え)", "wa", "ni"],
+                        correct: 1,
+                        explanation: "方向助詞「へ」在當助詞時，發音一律發作「e (え)」，與「え」完全相同。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「去台灣。」翻譯成日文（請注意方向助詞的使用）：",
+                        placeholder: "提示：台湾 へ...",
+                        correctAnswers: ["台湾へ行きます", "台湾へ行きます。", "たいわんへいきます"],
+                        explanation: "「台灣（台湾/たいわん）」+「方向助詞 へ（え）」+「去（行きます/いきます）」。"
+                    }
+                ]
+            },
+            lesson6: {
+                tag: "Lesson 6",
+                title: "吃什麼、喝什麼（動詞受格助詞「を」）",
+                desc: "學會如何描述你的日常生活動作，例如吃飯、喝水、看報紙。這是與他人分享生活點滴的核心句型！",
+                tip: "「を」雖然拼音是 wo，但現在的日文發音完全等同於「お (o)」。它專門用來提示動作的「對象」（受詞）喔！",
+                vocab: [
+                    { kanji: "食べる", kana: "たべます", romaji: "tabemu", meaning: "吃（ます形）" },
+                    { kanji: "飲む", kana: "のみます", romaji: "nomu", meaning: "喝（ます形）" },
+                    { kanji: "読む", kana: "よみます", romaji: "yomu", meaning: "讀、閱讀（ます形）" },
+                    { kanji: "聞く", kana: "ききます", romaji: "kiku", meaning: "聽、詢問（ます形）" },
+                    { kanji: "ご飯", kana: "ごはん", romaji: "gohan", meaning: "飯、餐點" },
+                    { kanji: "水", kana: "みず", romaji: "mizu", meaning: "水" },
+                    { kanji: "新聞", kana: "しんぶん", romaji: "shinbun", meaning: "報紙" },
+                    { kanji: "音樂", kana: "おんがく", romaji: "ongaku", meaning: "音樂" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            核心句型：【名詞（對象）】を 【動詞ます】（做某事）
+                        </h3>
+                        <p class="text-sm text-slate-600">當動作有一個特定的「對象」（例如吃什麼、喝什麼、看什麼）時，就要在該名詞後面加上助詞 <strong class="text-indigo-600">を (唸作 o)</strong>。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3">
+                            <div>
+                                <p class="text-base font-bold text-indigo-900">ご飯（ごはん）<strong class="text-rose-500">を</strong> 食べます。</p>
+                                <p class="text-xs text-slate-500">（吃飯。/ Gohan o tabemasu.）</p>
+                            </div>
+                            <div>
+                                <p class="text-base font-bold text-indigo-900">水（みず）<strong class="text-rose-500">を</strong> 飲みます。</p>
+                                <p class="text-xs text-slate-500">（喝水。/ Mizu o nomimasu.）</p>
+                            </div>
+                            <div>
+                                <p class="text-base font-bold text-indigo-900">新聞（しんぶん）<strong class="text-rose-500">を</strong> 読みます。</p>
+                                <p class="text-xs text-slate-500">（讀報紙。/ Shinbun o yomimasu.）</p>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「新聞（しんぶん）を読みます。」的中文意思是什麼？",
+                        options: ["寫信", "讀報紙", "聽音樂", "吃飯"],
+                        correct: 1,
+                        explanation: "「新聞（しんぶん）」是報紙，「読みます（よみます）」是閱讀、讀。因此整句是「讀報紙」。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "如果要問對方：「你要喝什麼？」，以下哪句最精確？",
+                        options: [
+                            "あなたは何を食べますか。",
+                            "あなたは何を飲みますか。",
+                            "これは水ですか。",
+                            "お茶を飲みますか。"
+                        ],
+                        correct: 1,
+                        explanation: "「何（なに）」表示什麼，「を」是受格助詞，「飲みますか」表示喝嗎。合起來是「你要喝什麼？」。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「我不聽音樂（音樂/おんがく）。」翻譯成日文（使用否定型）：",
+                        placeholder: "提示：私 は 音楽 を...",
+                        correctAnswers: ["私は音樂を聞きません", "わたしはおんがくをききません", "私は音楽を聞きません。", "私は音楽を聞きません"],
+                        explanation: "「我（私は）」+「音樂（音樂を）」+「不聽（聞きません）」。整句為「私は音樂を聞きません」。"
+                    }
+                ]
+            },
+            lesson7: {
+                tag: "Lesson 7",
+                title: "怎麼去目的地？（交通手段助詞「で」）",
+                desc: "學會描述你通勤或出遊使用的交通工具。無論是搭捷運、坐公車還是走路，一併掌握！",
+                tip: "助詞「で」在此處代表「工具、手段、方法」。不過，「走路」是特殊的副詞狀態「歩いて (aruite)」，後面「不需要」再加「で」喔！",
+                vocab: [
+                    { kanji: "電車", kana: "でんしゃ", romaji: "densha", meaning: "火車、電車、捷運" },
+                    { kanji: "バス", kana: "ばす", romaji: "basu", meaning: "公車、巴士" },
+                    { kanji: "車", kana: "くるま", romaji: "kuruma", meaning: "車子" },
+                    { kanji: "タクシー", kana: "タクシー", romaji: "takushii", meaning: "計程車" },
+                    { kanji: "歩いて", kana: "あるいて", romaji: "aruite", meaning: "走路、步行" },
+                    { kanji: "～で", kana: "で", romaji: "de", meaning: "助詞（表示採用的手段、交通工具）" },
+                    { kanji: "会社", kana: "かいしゃ", romaji: "kaisha", meaning: "公司" },
+                    { kanji: "學校", kana: "がっこう", romaji: "gakkou", meaning: "學校" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            核心句型：【交通工具】で 【目的地】へ 行きます（搭乘...去...）
+                        </h3>
+                        <p class="text-sm text-slate-600">助詞 <strong class="text-indigo-600">で</strong> 用來表示完成動作所使用的「方法、工具或手段」。</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
+                            <p class="text-base font-bold text-indigo-900">電車（でんしゃ）<strong class="text-rose-500">で</strong> 会社へ行きます。</p>
+                            <p class="text-xs text-slate-500">（搭電車去公司。 / Densha de kaisha e ikimasu.）</p>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            ⚠️ 特殊文法例外：走路去目的地
+                        </h3>
+                        <p class="text-sm text-slate-600">「走路」本身在日文中是副詞狀態 <strong class="text-rose-500">歩いて（あるいて）</strong>，其本質已帶有手段意涵，因此後面<strong class="text-rose-600">絕對不加「で」</strong>。</p>
+                        <div class="p-4 border rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div class="bg-emerald-50 border-emerald-200 p-3 rounded-lg">
+                                <p class="text-xs text-emerald-800 font-bold">✓ 正確用法</p>
+                                <p class="text-sm font-bold text-emerald-950">歩いて学校へ行きます。</p>
+                            </div>
+                            <div class="bg-rose-50 border-rose-200 p-3 rounded-lg">
+                                <p class="text-xs text-rose-800 font-bold">✗ 錯誤用法</p>
+                                <p class="text-sm font-bold text-rose-950">歩いて<span class="line-through">で</span>学校へ行きます。</p>
+                            </div>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「バスで会社へ行きます。」的正確中文意思是什麼？",
+                        options: ["走路去公司", "搭火車去公司", "搭公車去公司", "開車去公司"],
+                        correct: 2,
+                        explanation: "「バス（basu）」是公車、巴士，「で」表示交通手段，「会社へ行きます」是去公司。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "下列哪一個句子代表「走路去學校」，且「沒有」多餘或錯誤的助詞？",
+                        options: [
+                            "歩いてで学校へ行きます。",
+                            "電車で学校へ行きます。",
+                            "歩いて学校へ行きます。",
+                            "車で學校に行きます。"
+                        ],
+                        correct: 2,
+                        explanation: "「走路（歩いて / aruite）」是特殊型態，絕對不可與「で」並用。選項3「歩いて学校へ行きます」最正確。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「搭計程車（タクシー）去公司（会社）。」翻譯成日文：",
+                        placeholder: "提示：タクシー で...",
+                        correctAnswers: ["タクシーで会社へ行きます", "タクシーで会社へ行きます。", "たくしーでかいしゃへいきます"],
+                        explanation: "「計程車（タクシー）」+「交通手段 で」+「公司（会社）」+「方向助詞 へ」+「去（行きます）」。"
+                    }
+                ]
+            },
+            lesson8: {
+                tag: "Lesson 8",
+                title: "好喝的茶與漂亮的櫻花（い形容詞與な形容詞）",
+                desc: "學會用日文兩大類形容詞來描述天氣、食物、人事物，讓你的句子變得生動活潑！",
+                tip: "特別注意！『綺麗（きれい）』雖然字尾是『い』，但它是『な-形容詞』喔！這是一個超級經典的陷阱題！",
+                vocab: [
+                    { kanji: "美味しい", kana: "おいしい", romaji: "oishii", meaning: "好吃的、美味的（い-形容詞）" },
+                    { kanji: "高い", kana: "たかい", romaji: "takai", meaning: "貴的、高的（い-形容詞）" },
+                    { kanji: "寒い", kana: "さむい", romaji: "samui", meaning: "冷的（天氣）（い-形容詞）" },
+                    { kanji: "綺麗", kana: "きれい", romaji: "kirei", meaning: "漂亮的、乾淨的（な-形容詞 ⚠️）" },
+                    { kanji: "静か", kana: "しずか", romaji: "shizuka", meaning: "安靜的（な-形容詞）" },
+                    { kanji: "賑やか", kana: "にぎやか", romaji: "nigiyaka", meaning: "熱鬧的（な-形容詞）" },
+                    { kanji: "とても", kana: "とても", romaji: "totemo", meaning: "非常（副詞）" },
+                    { kanji: "櫻", kana: "さくら", romaji: "sakura", meaning: "櫻花（名詞）" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            核心句型 1：形容詞修飾名詞（直接修飾 vs 加 な）
+                        </h3>
+                        <p class="text-sm text-slate-600">日文形容詞修飾名詞時，分類非常關鍵：</p>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-2">
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                                <h4 class="font-bold text-blue-800">1. い-形容詞 (直接接續)</h4>
+                                <p class="text-xs text-blue-700 mt-1">字尾是「い」，可直接放在名詞前修飾。</p>
+                                <p class="text-base font-bold text-blue-900 mt-2">美味しいお茶。<br><span class="text-xs font-normal text-slate-500">（好喝的茶。 / Oishii ocha）</span></p>
+                            </div>
+                            <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                                <h4 class="font-bold text-emerald-800">2. な-形容詞 (必須加「な」)</h4>
+                                <p class="text-xs text-emerald-700 mt-1">修飾名詞時，中間必須補上一個「な」。</p>
+                                <p class="text-base font-bold text-emerald-900 mt-2">綺麗な桜。<br><span class="text-xs font-normal text-slate-500">（漂亮的櫻花。 / Kirei na sakura）</span></p>
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            核心句型 2：形容詞當作句尾結束（...很...）
+                        </h3>
+                        <p class="text-sm text-slate-600">當形容詞放在句尾作敘述時，接法如下：</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3 text-sm">
+                            <p><strong>い-形容詞字尾 + です：</strong><br>このお茶は <span class="text-blue-600 font-bold">美味しいです</span>。（這瓶茶很好喝。）</p>
+                            <p><strong>な-形容詞（去「な」）+ です：</strong><br>あの部屋は <span class="text-emerald-600 font-bold">静かです</span>。（那個房間很安靜。※注意：絕對不要寫成「静かなです」！）</p>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「綺麗（きれい）」雖然字尾是「い」，但它在文法上屬於哪一種形容詞？",
+                        options: ["い-形容詞", "な-形容詞", "動詞", "名詞"],
+                        correct: 1,
+                        explanation: "「綺麗（きれい）」是極其經典的例外！它屬於「な-形容詞」，修飾名詞要用「綺麗な」。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "如果要形容「安靜的學校（學校 / がっこう）」，以下哪一個日文最正確？",
+                        options: [
+                            "静かい学校",
+                            "静か学校",
+                            "静かな学校",
+                            "静かだの学校"
+                        ],
+                        correct: 2,
+                        explanation: "「静か」是 な-形容詞，修飾名詞時後面必須接「な」。因此「静かな學校」最正確。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「這杯茶很好喝（美味しい）。」翻譯成日文：",
+                        placeholder: "提示：この お茶 は...",
+                        correctAnswers: ["このお茶は美味しいです", "このおちゃはおいしいです", "このお茶は美味しいです。"],
+                        explanation: "「這杯茶（このお茶）」+「は」+「好喝（美味しい）」+「です」。整句為「このお茶は美味しいです」。"
+                    }
+                ]
+            },
+            lesson9: {
+                tag: "Lesson 9",
+                title: "昨天是雨天（名詞與形容詞的過去式）",
+                desc: "學會如何用日文表達「昨天是...」或是「以前很...」。這是開啟時間維度、回顧過去的第一步！",
+                tip: "い-形容詞的過去式要把字尾的「い」拿掉，改為「かったです」，而 な-形容詞的過去式則和名詞一模一樣，直接加「でした」喔！",
+                vocab: [
+                    { kanji: "昨日", kana: "きのう", romaji: "kinou", meaning: "昨天" },
+                    { kanji: "天氣", kana: "てんき", romaji: "tenki", meaning: "天氣" },
+                    { kanji: "雨", kana: "あめ", romaji: "ame", meaning: "雨、下雨" },
+                    { kanji: "暇", kana: "ひま", romaji: "hima", meaning: "空閒的、閒暇的（な-形容詞）" },
+                    { kanji: "忙しい", kana: "いそがしい", romaji: "isogashii", meaning: "忙碌的（い-形容詞）" },
+                    { kanji: "楽しかった", kana: "たのしかった", romaji: "tanoshikatta", meaning: "有趣的、快樂的（い-形容詞過去式）" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            名詞與 な-形容詞的過去式（でした / じゃありませんでした）
+                        </h3>
+                        <p class="text-sm text-slate-600">這兩類的過去肯定與否定規則完全相同：</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3 text-sm">
+                            <p><strong>過去肯定：名詞 / な-形容詞 + でした</strong><br>昨日は <span class="text-indigo-600 font-bold">雨（あめ）でした</span>。（昨天是下雨天。）<br>昨日は <span class="text-indigo-600 font-bold">暇（ひま）でした</span>。（昨天我很閒。）</p>
+                            <p><strong>過去否定：名詞 / な-形容詞 + じゃありませんでした</strong><br>昨日は <span class="text-rose-600 font-bold">雨じゃありませんでした</span>。（昨天不是下雨天。）</p>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            い-形容詞的過去式（去「い」變化）
+                        </h3>
+                        <p class="text-sm text-slate-600">特別注意！い-形容詞過去式**千萬不能**直接加 でした。它必須改變字尾：</p>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3 text-sm">
+                            <p><strong>過去肯定：去「い」+ かったです</strong><br>昨日はとても <span class="text-indigo-600 font-bold">忙（いそが）しかったです</span>。（昨天非常忙碌。）</p>
+                            <p><strong>過去否定：去「い」+ くなかったです</strong><br>昨日は <span class="text-rose-600 font-bold">忙しくなかったです</span>。（昨天不忙。）</p>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「昨日は暇でした。」的中文意思是什麼？",
+                        options: ["昨天很忙", "今天很閒", "昨天很閒", "明天有空嗎"],
+                        correct: 2,
+                        explanation: "「昨日（きのう）」是昨天，「暇（ひま）」是閒暇，過去式為「でした」，因此整句為「昨天很閒」。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "「忙しい（忙碌的）」的過去肯定形（我很忙）應該怎麼變化？",
+                        options: [
+                            "忙しいでした",
+                            "忙しかったです",
+                            "忙しいかったです",
+                            "忙しかでした"
+                        ],
+                        correct: 1,
+                        explanation: "「い-形容詞」的過去肯定形要去掉字尾的「い」加上「かったです」。因此是「忙しかったです」。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「昨天是雨天（雨/あめ）。」翻譯成日文：",
+                        placeholder: "提示：昨日 は...",
+                        correctAnswers: ["昨日は雨でした", "きのうはあめでした", "昨日は雨でした。"],
+                        explanation: "「昨天（昨日/きのう）」+「は」+「雨天（雨/あめ）」+「でした（名詞過去肯定）」。"
+                    }
+                ]
+            },
+            lesson10: {
+                tag: "Lesson 10",
+                title: "昨天去了京都（動詞的過去式與過去否定）",
+                desc: "學會如何用日文表達「昨天去了哪裡」、「昨天做了什麼事」。這是掌握日文時態的最完美終點站！",
+                tip: "動詞的過去肯定只要把「ます」改成「ました」；過去否定把「ます」改成「ませんでした」就可以了，非常規律好記！",
+                vocab: [
+                    { kanji: "先週", kana: "せんしゅう", romaji: "senshuu", meaning: "上週" },
+                    { kanji: "京都", kana: "きょうと", romaji: "kyouto", meaning: "京都" },
+                    { kanji: "勉強する", kana: "べんきょうしました", romaji: "benkyou-shimashita", meaning: "學習了（過去肯定）" },
+                    { kanji: "買う", kana: "かいました", romaji: "kaimashita", meaning: "買了（過去肯定）" },
+                    { kanji: "食べる", kana: "たべました", romaji: "tabemashita", meaning: "吃了（過去肯定）" }
+                ],
+                lectureHtml: `
+                    <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 space-y-4">
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            動詞過去式變化表（～ました / ～ませんでした）
+                        </h3>
+                        <p class="text-sm text-slate-600">日文動詞的過去式完全看「ます形」的尾部變化：</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 my-2">
+                            <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
+                                <h4 class="font-bold text-blue-800">1. 過去肯定：～ました</h4>
+                                <p class="text-xs text-blue-700 mt-1">表示過去已經完成的動作。</p>
+                                <p class="text-sm font-bold text-blue-900 mt-2">昨日勉強しました。<br><span class="text-xs font-normal text-slate-500">（昨天讀書了。）</span></p>
+                            </div>
+                            <div class="bg-rose-50 p-4 rounded-xl border border-rose-100">
+                                <h4 class="font-bold text-rose-800">2. 過去否定：～ませんでした</h4>
+                                <p class="text-xs text-rose-700 mt-1">表示過去沒有做某個動作。</p>
+                                <p class="text-sm font-bold text-rose-900 mt-2">昨日買いませんでした。<br><span class="text-xs font-normal text-slate-500">（昨天沒有買。）</span></p>
+                            </div>
+                        </div>
+
+                        <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
+                            <span class="w-1.5 h-6 bg-indigo-500 rounded-full mr-2"></span>
+                            串聯之前的所有知識！過去式綜合長句
+                        </h3>
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2 text-sm">
+                            <p><strong>結合地點與交通手段：</strong></p>
+                            <p class="text-base font-bold text-slate-800">先週（せんしゅう）、新幹線で 京都（きょうと）へ 行きました。</p>
+                            <p class="text-xs text-slate-500">（上週搭乘新幹線去了京都。/ Senshuu, shinkansen de kyouto e ikimashita.）</p>
+                        </div>
+                    </div>
+                `,
+                questions: [
+                    {
+                        id: 1,
+                        type: "single",
+                        question: "「昨日は勉強しませんでした。」的中文意思是什麼？",
+                        options: ["昨天有讀書", "今天不讀書", "昨天沒有讀書", "上週沒讀書"],
+                        correct: 2,
+                        explanation: "「勉強（べんきょう）します」是學習，過去否定形「～ませんでした」表示「過去沒有...」，所以是「昨天沒有學習（讀書）」。"
+                    },
+                    {
+                        id: 2,
+                        type: "single",
+                        question: "如果要表達「上週去了日本」，括號中應該填入哪一個代表移動方向的助詞？\n「先週、日本（　）行きました。」",
+                        options: ["で", "を", "へ", "も"],
+                        correct: 2,
+                        explanation: "移動方向或目的地後面要使用助詞「へ（え）」。"
+                    },
+                    {
+                        id: 3,
+                        type: "translate",
+                        question: "請將「上週去了京都（きょうと）。」翻譯成日文：",
+                        placeholder: "提示：先週 京都 へ...",
+                        correctAnswers: ["先週京都へ行きました", "せんしゅうきょうとへいきました", "先週京都へ行きました。"],
+                        explanation: "「上週（先週/せんしゅう）」+「京都へ」+「去了（行きました/いきます的過去式）」。"
+                    }
+                ]
+            }
+        };
+
+        let currentLessonKey = "lesson1";
+        let activeTab = "lecture";
+        let scoreState = {};
+
+        function initApp() {
+            renderMenu();
+            loadLesson(currentLessonKey);
+        }
+
+        function renderMenu() {
+            const menu = document.getElementById("course-menu");
+            menu.innerHTML = "";
+            
+            Object.keys(courseData).forEach((key, index) => {
+                const lesson = courseData[key];
+                const isCurrent = key === currentLessonKey;
+                
+                const btn = document.createElement("button");
+                btn.className = `w-full text-left p-3 rounded-xl transition flex items-center justify-between border ${
+                    isCurrent 
+                    ? "bg-indigo-50 border-indigo-200 text-indigo-900 font-bold shadow-sm" 
+                    : "bg-white border-transparent text-slate-600 hover:bg-slate-50"
+                }`;
+                btn.onclick = () => loadLesson(key);
+                
+                const isPassed = scoreState[key]?.passed;
+                const statusIcon = isPassed 
+                    ? '<i class="fa-solid fa-circle-check text-emerald-500 text-sm"></i>' 
+                    : `<span class="text-xs text-slate-400 font-mono">0${index+1}</span>`;
+
+                btn.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        ${statusIcon}
+                        <div class="truncate max-w-[150px] sm:max-w-[200px]">
+                            <span class="text-[10px] uppercase text-indigo-500 block font-bold">${lesson.tag}</span>
+                            <span class="text-xs sm:text-sm block truncate">${lesson.title.split('（')[0]}</span>
+                        </div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-[10px] text-slate-400"></i>
+                `;
+                menu.appendChild(btn);
+            });
+        }
+
+        function loadLesson(key) {
+            currentLessonKey = key;
+            const lesson = courseData[key];
+            
+            const num = key.replace("lesson", "");
+            document.getElementById("nav-progress").innerText = `進度: 第 ${num} 課 / ${Object.keys(courseData).length} 課`;
+            document.getElementById("lesson-tag").innerText = lesson.tag;
+            document.getElementById("lesson-title").innerText = lesson.title;
+            document.getElementById("lesson-desc").innerText = lesson.desc;
+            document.getElementById("tips-box").innerText = lesson.tip;
+
+            const nextTabName = lesson.vocab.length > 0 ? 'vocab' : 'quiz';
+            const btnLabel = lesson.vocab.length > 0 ? '下一步：背單字去' : '下一步：自我測驗';
+            
+            document.getElementById("panel-lecture").innerHTML = lesson.lectureHtml + `
+                <div class="flex justify-end mt-4">
+                    <button onclick="switchTab('${nextTabName}')" class="bg-indigo-600 text-white font-semibold px-6 py-3 rounded-xl shadow-sm hover:bg-indigo-700 transition flex items-center">
+                        ${btnLabel} <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            `;
+
+            renderVocab(lesson.vocab);
+            renderQuiz(lesson.questions);
+            renderMenu();
+            updateQuizTabBadge();
+            switchTab("lecture");
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            
+            document.getElementById("panel-lecture").classList.add("hidden");
+            document.getElementById("panel-vocab").classList.add("hidden");
+            document.getElementById("panel-quiz").classList.add("hidden");
+
+            document.getElementById("tab-lecture").className = "px-5 py-3 font-semibold text-sm transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-700";
+            document.getElementById("tab-vocab").className = "px-5 py-3 font-semibold text-sm transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-700";
+            document.getElementById("tab-quiz").className = "px-5 py-3 font-semibold text-sm transition-all border-b-2 border-transparent text-slate-500 hover:text-slate-700 flex items-center";
+
+            if (tab === "lecture") {
+                document.getElementById("panel-lecture").classList.remove("hidden");
+                document.getElementById("tab-lecture").className = "px-5 py-3 font-semibold text-sm transition-all border-b-2 border-indigo-600 text-indigo-600";
+            } else if (tab === "vocab") {
+                document.getElementById("panel-vocab").classList.remove("hidden");
+                document.getElementById("tab-vocab").className = "px-5 py-3 font-semibold text-sm transition-all border-b-2 border-indigo-600 text-indigo-600";
+            } else if (tab === "quiz") {
+                document.getElementById("panel-quiz").classList.remove("hidden");
+                document.getElementById("tab-quiz").className = "px-5 py-3 font-semibold text-sm transition-all border-b-2 border-indigo-600 text-indigo-600 flex items-center";
+            }
+        }
+
+        function renderVocab(vocabList) {
+            const container = document.getElementById("vocab-container");
+            container.innerHTML = "";
+
+            vocabList.forEach((v) => {
+                const card = document.createElement("div");
+                card.className = "group h-28 [perspective:1000px] cursor-pointer";
+                
+                card.innerHTML = `
+                    <div class="vocab-card relative w-full h-full text-center transition-transform duration-500 [transform-style:preserve-3d] rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md flex flex-col justify-center items-center p-4">
+                        <div class="absolute inset-0 w-full h-full [backface-visibility:hidden] flex flex-col justify-center items-center bg-white rounded-2xl">
+                            <span class="text-[10px] font-semibold text-indigo-500 tracking-wider">${v.kana}</span>
+                            <h4 class="text-xl font-bold text-slate-800 mt-1">${v.kanji}</h4>
+                            <span class="text-[10px] text-slate-400 mt-1 font-mono">${v.romaji}</span>
+                        </div>
+                        <div class="absolute inset-0 w-full h-full [backface-visibility:hidden] [transform:rotateY(180deg)] flex flex-col justify-center items-center bg-indigo-50 text-indigo-900 rounded-2xl p-3">
+                            <span class="text-xs font-semibold text-indigo-400">中文釋義</span>
+                            <p class="text-base font-bold mt-1">${v.meaning}</p>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', function() {
+                    const innerCard = this.querySelector('.vocab-card');
+                    innerCard.classList.toggle('[transform:rotateY(180deg)]');
+                });
+
+                container.appendChild(card);
+            });
+        }
+
+        function renderQuiz(questions) {
+            const container = document.getElementById("quiz-container");
+            container.innerHTML = "";
+
+            document.getElementById("btn-submit-quiz").classList.remove("hidden");
+            document.getElementById("btn-reset-quiz").classList.add("hidden");
+            document.getElementById("quiz-summary").classList.add("hidden");
+
+            const lessonScore = scoreState[currentLessonKey];
+            if (lessonScore) {
+                document.getElementById("quiz-score").innerText = `上次得分：${lessonScore.score} / ${questions.length}`;
+            } else {
+                document.getElementById("quiz-score").innerText = `得分：-- / ${questions.length}`;
+            }
+
+            questions.forEach((q, qIndex) => {
+                const qDiv = document.createElement("div");
+                qDiv.className = "space-y-3 p-4 rounded-xl border border-slate-100 bg-slate-50/50";
+                
+                let html = `
+                    <div class="flex items-start space-x-2">
+                        <span class="bg-indigo-600 text-white font-mono text-xs w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">${qIndex + 1}</span>
+                        <p class="font-bold text-slate-800 text-base">${q.question}</p>
+                    </div>
+                `;
+
+                if (q.type === "single") {
+                    html += `<div class="grid grid-cols-1 gap-2 mt-2 pl-7">`;
+                    q.options.forEach((opt, optIndex) => {
+                        html += `
+                            <label class="flex items-center space-x-3 bg-white p-3 rounded-lg border border-slate-200 cursor-pointer hover:bg-slate-50 transition">
+                                <input type="radio" name="q-${q.id}" value="${optIndex}" class="w-4 h-4 text-indigo-600 border-slate-300 focus:ring-indigo-500">
+                                <span class="text-sm text-slate-700">${opt}</span>
+                            </label>
+                        `;
+                    });
+                    html += `</div>`;
+                } else if (q.type === "translate") {
+                    html += `
+                        <div class="pl-7 mt-2 space-y-2">
+                            <input type="text" id="q-${q.id}-ans" placeholder="${q.placeholder}" class="w-full bg-white border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <div id="q-${q.id}-feedback" class="hidden pl-7 mt-3">
+                    </div>
+                `;
+
+                qDiv.innerHTML = html;
+                container.appendChild(qDiv);
+            });
+        }
+
+        function checkAnswers() {
+            const lesson = courseData[currentLessonKey];
+            const questions = lesson.questions;
+            let score = 0;
+
+            questions.forEach((q) => {
+                const feedbackDiv = document.getElementById(`q-${q.id}-feedback`);
+                feedbackDiv.classList.remove("hidden");
+                let isCorrect = false;
+
+                if (q.type === "single") {
+                    const selected = document.querySelector(`input[name="q-${q.id}"]:checked`);
+                    const selectedVal = selected ? parseInt(selected.value) : null;
+                    
+                    const optionsInputs = document.querySelectorAll(`input[name="q-${q.id}"]`);
+                    optionsInputs.forEach(input => input.disabled = true);
+
+                    if (selectedVal === q.correct) {
+                        isCorrect = true;
+                        score++;
+                    }
+
+                    feedbackDiv.innerHTML = `
+                        <div class="p-3 rounded-lg text-sm ${isCorrect ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}">
+                            <p class="font-bold flex items-center">
+                                <i class="${isCorrect ? "fa-solid fa-check-circle text-emerald-500" : "fa-solid fa-times-circle text-rose-500"} mr-1.5 text-base"></i>
+                                ${isCorrect ? "答對了！" : "答錯了喔。"} 
+                            </p>
+                            <p class="mt-1 text-xs text-slate-600">正確答案：${q.options[q.correct]}</p>
+                            <p class="mt-1 text-xs text-slate-500 leading-relaxed"><strong class="text-slate-700">解析：</strong>${q.explanation}</p>
+                        </div>
+                    `;
+                } else if (q.type === "translate") {
+                    const inputField = document.getElementById(`q-${q.id}-ans`);
+                    const userAns = inputField.value.trim().toLowerCase().replace(/[。.、，,\s]+/g, '');
+                    inputField.disabled = true;
+
+                    isCorrect = q.correctAnswers.some(ans => {
+                        const cleanAns = ans.trim().toLowerCase().replace(/[。.、，,\s]+/g, '');
+                        return cleanAns === userAns;
+                    });
+
+                    if (isCorrect) {
+                        score++;
+                    }
+
+                    feedbackDiv.innerHTML = `
+                        <div class="p-3 rounded-lg text-sm ${isCorrect ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}">
+                            <p class="font-bold flex items-center">
+                                <i class="${isCorrect ? "fa-solid fa-check-circle text-emerald-500" : "fa-solid fa-times-circle text-rose-500"} mr-1.5 text-base"></i>
+                                ${isCorrect ? "答對了！" : "不夠精準喔。"} 
+                            </p>
+                            <p class="mt-1 text-xs text-slate-600">參考答案：${q.correctAnswers[0]}</p>
+                            <p class="mt-1 text-xs text-slate-500 leading-relaxed"><strong class="text-slate-700">解析：</strong>${q.explanation}</p>
+                        </div>
+                    `;
+                }
+            });
+
+            const passed = score === questions.length;
+            scoreState[currentLessonKey] = {
+                score: score,
+                total: questions.length,
+                passed: passed
+            };
+
+            const summary = document.getElementById("quiz-summary");
+            summary.classList.remove("hidden");
+            if (passed) {
+                summary.innerHTML = `
+                    <span class="text-emerald-700 flex items-center font-bold">
+                        <i class="fa-solid fa-medal mr-1.5 text-lg"></i>
+                        完美通關！所有題目都答對了，你可以往下一個課程邁進囉！
+                    </span>
+                `;
+            } else {
+                summary.innerHTML = `
+                    <span class="text-amber-700 flex items-center font-bold">
+                        <i class="fa-solid fa-circle-exclamation mr-1.5 text-lg"></i>
+                        答對 ${score} / ${questions.length} 題。別灰心，多看幾次講義和單字卡，再挑戰一次吧！
+                    </span>
+                `;
+            }
+
+            document.getElementById("quiz-score").innerText = `得分：${score} / ${questions.length}`;
+            document.getElementById("btn-submit-quiz").classList.add("hidden");
+            document.getElementById("btn-reset-quiz").classList.remove("hidden");
+
+            renderMenu();
+            updateQuizTabBadge();
+        }
+
+        function resetQuiz() {
+            const lesson = courseData[currentLessonKey];
+            renderQuiz(lesson.questions);
+        }
+
+        function updateQuizTabBadge() {
+            const badge = document.getElementById("quiz-status-badge");
+            const state = scoreState[currentLessonKey];
+
+            if (state && state.passed) {
+                badge.className = "ml-1.5 bg-emerald-100 text-emerald-800 text-xs px-1.5 py-0.5 rounded-full font-normal";
+                badge.innerText = "已通關";
+            } else if (state) {
+                badge.className = "ml-1.5 bg-amber-100 text-amber-800 text-xs px-1.5 py-0.5 rounded-full font-normal";
+                badge.innerText = `再試一次 (${state.score}/${state.total})`;
+            } else {
+                badge.className = "ml-1.5 bg-slate-100 text-slate-800 text-xs px-1.5 py-0.5 rounded-full font-normal";
+                badge.innerText = "待完成";
+            }
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
