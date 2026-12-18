@@ -2712,7 +2712,6 @@
                 promptBox.innerHTML = `
                     <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">請根據句子語境選出最適合填入空格的單字</div>
                     <p style="font-size:16.5px; font-weight:800; line-height:1.5; margin-bottom:6px;">"${blankSentence}"</p>
-                    <p style="font-size:12.5px; color:var(--text-sub);">中文翻譯：${target.exampleZh}</p>
                 `;
                 answerArea.innerHTML = choices.map((c, i) => `
                     <button type="button" onclick="submitChoiceAnswer('${c.id}', this)" data-id="${c.id}" class="q-opt-btn" style="font-weight:800; font-size:15.5px;">
