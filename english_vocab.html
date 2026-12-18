@@ -2834,6 +2834,9 @@
 
             const fbCard = document.getElementById('quiz-feedback-card');
             fbCard.classList.remove('hidden');
+            // 填空題作答前不顯示翻譯，答完才揭曉整句意思
+            const clozeZh = currentQuestionSubtype === 'cloze'
+                ? `<div style="margin-top:4px;">例句翻譯：${target.exampleZh}</div>` : '';
 
             if (isCorrect) {
                 quizCorrect++;
@@ -2847,7 +2850,7 @@
                         <span>${ICON['circle-check']} 答對了！${streakNote(target)}</span>
                         <button onclick="speakText('${target.word.replace(/'/g, "\\'")}')" style="background:#fff; padding:4px 10px; border-radius:8px; font-size:12px;">${ICON['volume-2']} 再聽一次</button>
                     </div>
-                    <div style="font-size:12.5px; color:#065f46;"><strong>${target.word}</strong> ${target.phonetic} (${target.pos}) ${target.meaning}</div>
+                    <div style="font-size:12.5px; color:#065f46;"><strong>${target.word}</strong> ${target.phonetic} (${target.pos}) ${target.meaning}${clozeZh}</div>
                 `;
             } else {
                 target.wrongCount++;
@@ -2879,6 +2882,7 @@
                         <button onclick="speakText('${target.word.replace(/'/g, "\\'")}')" style="background:#fff; color:#be123c; padding:4px 10px; border-radius:8px; font-size:12px;">${ICON['volume-2']} 聽正確發音</button>
                     </div>
                     ${diffHTML}
+                    ${clozeZh && `<div style="font-size:12.5px; color:#9f1239;">${clozeZh}</div>`}
                     <div style="margin-top:8px; padding:10px; border-radius:12px; background:#fff; border:1px solid #fecdd3; font-size:12px;">
                         <div style="font-weight:800; color:#b45309; margin-bottom:3px;">${ICON['lightbulb']} 記憶點急救包：</div>
                         <div>• <strong>聯想：</strong>${target.memory.assoc}</div>
