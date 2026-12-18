@@ -80,6 +80,18 @@
             gap: 12px;
         }
 
+        .header-left { display: flex; align-items: center; gap: 4px; }
+        .home-link {
+            width: 44px; height: 44px; margin-left: -12px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 12px; color: var(--text-sub); flex-shrink: 0;
+        }
+        .home-link:hover { background: var(--bg-body); color: var(--text-main); }
+        .home-link:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
+        .home-link .icon { width: 20px; height: 20px; }
+        /* 手機窄螢幕讓出回首頁按鈕的寬度，避免右側「弱點特訓」被擠出畫面 */
+        @media (max-width: 419px) { .brand-badge { display: none; } }
+
         .brand-box {
             display: flex;
             align-items: center;
@@ -721,6 +733,8 @@
     <!-- 頂部導覽列 -->
     <header>
         <div class="header-inner">
+            <div class="header-left">
+            <a class="home-link" href="./" aria-label="回首頁" title="回首頁"><i data-ic="chevron-left"></i></a>
             <div class="brand-box" onclick="switchTab('dashboard')">
                 <div class="brand-icon"><i data-ic="brain"></i></div>
                 <div>
@@ -730,6 +744,7 @@
                     </div>
                     <div class="brand-sub">記憶點工坊 × 錯題弱點診斷學習系統</div>
                 </div>
+            </div>
             </div>
 
             <nav class="desktop-nav">
