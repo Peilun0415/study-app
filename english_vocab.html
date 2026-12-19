@@ -2735,7 +2735,10 @@
                 if (!currentAudioFallback) currentAudioFallback = new Audio();
                 const audio = currentAudioFallback;
                 audio.pause();
-                audio.src = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
+                // 有道只念得出字典詞條，整句會回 500；句子改用百度（fanyi.baidu.com 會擋外站 Referer，sensearch 不會）
+                audio.src = /\s/.test(text.trim())
+                    ? `https://sensearch.baidu.com/gettts?lan=en&spd=3&source=alading&text=${encodeURIComponent(text)}`
+                    : `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&type=2`;
                 let failed = false; // onerror 與 play() 失敗可能都會觸發，只處理一次
                 const fail = () => {
                     if (failed) return;
