@@ -384,6 +384,8 @@
             position: relative;
         }
 
+        .fc-front-main { padding: 20px 0; }
+
         .fc-word-main {
             font-size: clamp(34px, 6vw, 56px);
             font-weight: 800;
@@ -722,6 +724,12 @@
             .fc-act-label, .opt-key, .kbd-hint { display: none; }
             .filter-group:first-child { width: 100%; flex-wrap: nowrap; }
             .filter-group:first-child select { flex: 1; min-width: 0; }
+            /* 手機：卡片高度跟著目前那一面，不被背面 5 種記憶技巧撐高，進來不用往下捲就看得到單字 */
+            .perspective-box, .card-3d-inner { min-height: 0; }
+            .card-3d-inner:not(.flipped) .card-face:not(.card-back) { position: relative; }
+            .card-3d-inner:not(.flipped) .card-back { position: absolute; inset: 0; overflow: hidden; }
+            .card-face { padding: 16px; }
+            .fc-front-main { padding: 8px 0; }
         }
         @media (prefers-reduced-motion: reduce) {
             .card-3d-inner, .progress-fill, .toast-box { transition: none; }
@@ -881,7 +889,7 @@
                                     <span id="fc-mastery-badge">陌生</span>
                                 </div>
 
-                                <div style="text-align:center; margin:auto 0; padding:20px 0;">
+                                <div class="fc-front-main" style="text-align:center; margin:auto 0;">
                                     <h2 id="fc-word" class="fc-word-main">ability</h2>
                                     <div style="margin:10px 0 18px; display:flex; align-items:center; justify-content:center; gap:10px;">
                                         <span id="fc-phonetic" style="font-family:monospace; font-size:17px; color:var(--text-sub);">/əˈbɪlətɪ/</span>
@@ -2093,8 +2101,10 @@
             if (!text) return;
             if ('speechSynthesis' in window) {
                 try {
-                    window.speechSynthesis.cancel();
+                    // iOS Safari：cancel() 後立刻 speak() 會被靜默吞掉，只在真的在念時才取消
+                    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) window.speechSynthesis.cancel();
                     const u = new SpeechSynthesisUtterance(text);
+                    window._currentUtterance = u; // iOS 會回收沒被引用的 utterance，導致念到一半中斷或事件不觸發
                     u.lang = 'en-US';
                     u.rate = 0.92;
                     const voices = window.speechSynthesis.getVoices();
