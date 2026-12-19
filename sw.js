@@ -1,5 +1,5 @@
 /* 單字卡 PWA：網路優先，成功取得的 GET 回應存入快取供離線使用。改了頁面就把 CACHE 版號加一 */
-const CACHE = 'study-app-v7';
+const CACHE = 'study-app-v8';
 const PRECACHE = ['./', 'index.html', 'english_vocab.html', 'japanes_lesson.html', 'manifest.json', 'icons/icon-192.png'];
 
 self.addEventListener('install', (event) => {
@@ -18,6 +18,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith('http')) return;
+  // 發音音檔不經過 SW：Safari 的媒體請求帶 Range，經 SW 轉手容易播不出來
+  if (request.destination === 'audio' || request.headers.has('range')) return;
   event.respondWith((async () => {
     try {
       const res = await fetch(request);
