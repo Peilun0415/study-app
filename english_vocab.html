@@ -1293,7 +1293,7 @@
         <div class="modal-box" style="max-width:380px; text-align:center;">
             <div style="font-size:36px; margin-bottom:8px;"><i data-ic="triangle-alert"></i></div>
             <h3 style="font-size:18px; font-weight:800;">確定要重置所有學習紀錄嗎？</h3>
-            <p style="font-size:13px; color:var(--text-sub); margin:8px 0 18px;">這會清除全部單字的錯誤次數、連續答對與弱點紀錄，無法復原。需要保留的話，請先按「匯出備份」。</p>
+            <p style="font-size:13px; color:var(--text-sub); margin:8px 0 18px;">這會清除全部單字的錯誤次數、連續答對與弱點紀錄，無法復原；已登入同步的話，其他裝置也會一起清除。需要保留的話，請先按「匯出備份」。</p>
             <div style="display:flex; gap:10px;">
                 <button onclick="closeConfirmModal()" style="flex:1; padding:11px; border-radius:12px; border:1px solid #cbd5e1; font-weight:700;">取消</button>
                 <button id="confirm-ok-btn" style="flex:1; padding:11px; border-radius:12px; background:var(--rose); color:#fff; font-weight:700;">清除全部紀錄</button>
@@ -3833,6 +3833,7 @@
             document.getElementById('confirm-ok-btn').onclick = () => {
                 localStorage.removeItem(STORAGE_KEY);
                 localStorage.removeItem(LEGACY_STORAGE_KEY);
+                localStorage.setItem('vocab_reset_at', String(Date.now())); // 同步時讓其他裝置也清掉這個時間以前的紀錄
                 vocabDB = generateComplete700Database();
                 saveDatabase();
                 refreshAllViews();
@@ -3897,7 +3898,9 @@
             const db = F.getFirestore(app);
             let user = null, timer = null;
             const ref = () => F.doc(db, 'vocabProgress', user.uid);
-            const touched = w => w.attempts > 0 || w.lastReviewed || (w.mastery && w.mastery !== 'new');
+            const RESET_KEY = 'vocab_reset_at';
+            const localReset = () => Number(localStorage.getItem(RESET_KEY)) || 0;
+            const touched = w =>w.attempts > 0 || w.lastReviewed || (w.mastery && w.mastery !== 'new');
 
             async function push() {
                 clearTimeout(timer); timer = null;
@@ -3911,17 +3914,31 @@
                     words[w.word] = o;
                 });
                 try {
-                    await F.setDoc(ref(), { words, email: user.email || null, updatedAt: F.serverTimestamp() });
+                    await F.setDoc(ref(), { words, resetAt: localReset(), email: user.email || null, updatedAt: F.serverTimestamp() });
                     setState('synced');
                 } catch (e) { console.error('上傳學習紀錄失敗', e); setState('error'); }
             }
 
             // 逐字合併：同一個字取最後練習時間較新的那份，兩邊都不會被整包覆蓋
             function merge(snap) {
-                const cloud = snap.exists() ? (snap.data().words || {}) : {};
-                let changed = false, needPush = false;
+                const data = snap.exists() ? snap.data() : {};
+                const cloud = data.words || {}, cloudReset = data.resetAt || 0;
+                let changed = false, needPush = cloudReset < localReset(), wasReset = false;
+                // 別台按了「重設進度」：清掉重設時間以前練習的紀錄，之後才練的保留
+                if (cloudReset > localReset()) {
+                    const fresh = generateComplete700Database();
+                    vocabDB.forEach((w, i) => {
+                        if ((w.lastReviewed || 0) < cloudReset && touched(w)) {
+                            PROGRESS_KEYS.forEach(k => { w[k] = fresh[i][k]; });
+                            changed = wasReset = true;
+                        }
+                    });
+                    localStorage.setItem(RESET_KEY, String(cloudReset));
+                }
+                const resetAt = localReset();
                 vocabDB.forEach(w => {
-                    const c = cloud[w.word];
+                    let c = cloud[w.word];
+                    if (c && (c.lastReviewed || 0) < resetAt) c = null; // 重設前的舊紀錄（例如別台還沒收到重設就上傳）不採用
                     const lt = w.lastReviewed || 0, ct = c ? (c.lastReviewed || 0) : -1;
                     // 時間一樣（例如匯入的舊紀錄沒有時間）而這台沒練過，也採用雲端，免得上傳時把它蓋掉
                     if (c && (ct > lt || (ct === lt && !touched(w)))) {
@@ -3937,7 +3954,7 @@
                     renderDashboard();
                     if (fcFiltered.length) renderFlashcard();
                     renderWordBank();
-                    showToast('已載入其他裝置的學習紀錄');
+                    showToast(wasReset ? '其他裝置已重設學習紀錄，這裡也一併清除' : '已載入其他裝置的學習紀錄');
                 }
                 if (needPush) push();
                 else if (!timer) setState('synced');
