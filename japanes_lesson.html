@@ -102,7 +102,7 @@
             <div id="panel-vocab" class="space-y-6 hidden">
                 <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
                     <h3 class="font-bold text-lg text-slate-800 mb-2">本課核心字彙</h3>
-                    <p class="text-sm text-slate-500 mb-6">點擊字卡可以翻面查看中文解釋與羅馬拼音，多點幾次加深記憶！</p>
+                    <p class="text-sm text-slate-500 mb-6">點擊字卡可以翻面查看中文解釋，點右上角喇叭聽發音，多點幾次加深記憶！</p>
                     
                     <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4" id="vocab-container">
                         <!-- 單字卡由 JS 動態生成 -->
@@ -162,6 +162,63 @@
 
     <!-- JavaScript 邏輯 -->
     <script>
+        // 0. 日文語音朗讀（照英文頁的做法：iOS 點擊當下直接播線上音檔，其他裝置用內建語音、沒聲音才改線上）
+        const IS_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        let jaAudio = null;
+
+        // 講義例句後面的朗讀按鈕（例句文字寫在 data-say）
+        function say(text) {
+            return `<button type="button" data-say="${text}" onclick="event.stopPropagation(); speakJa(this.dataset.say, true)" aria-label="朗讀：${text}" title="朗讀" class="inline-flex items-center justify-center w-8 h-8 ml-1 align-middle rounded-full text-indigo-600 hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500"><i class="fa-solid fa-volume-high text-sm" aria-hidden="true"></i></button>`;
+        }
+
+        function playJaOnline(text, isSentence, onFail) {
+            // 重複使用同一個 audio 元素：iOS 在使用者點擊時解鎖過一次，之後換 src 也能播
+            if (!jaAudio) jaAudio = new Audio();
+            jaAudio.pause();
+            // 有道只念得出字典詞條，整句會回 500；句子改用百度
+            jaAudio.src = isSentence
+                ? `https://sensearch.baidu.com/gettts?lan=jp&spd=3&source=alading&text=${encodeURIComponent(text)}`
+                : `https://dict.youdao.com/dictvoice?le=jap&type=3&audio=${encodeURIComponent(text)}`;
+            let failed = false; // onerror 與 play() 失敗可能都會觸發，只處理一次
+            const fail = () => { if (!failed) { failed = true; if (onFail) onFail(); } };
+            jaAudio.onerror = fail;
+            jaAudio.play().catch(fail);
+        }
+
+        function speakJa(text, isSentence) {
+            if (!text) return;
+            if (IS_IOS) { playJaOnline(text, isSentence, () => speakJaSynthesis(text, isSentence)); return; }
+            speakJaSynthesis(text, isSentence);
+        }
+
+        function speakJaSynthesis(text, isSentence) {
+            const synth = window.speechSynthesis;
+            const voice = synth && synth.getVoices().find(v => v.lang.replace('_', '-').startsWith('ja'));
+            // 沒有日文語音時，內建語音會用別的語言亂念，直接改線上
+            if (!synth || !voice) { if (!IS_IOS) playJaOnline(text, isSentence); return; }
+            // iOS Safari：cancel() 後立刻 speak() 會被靜默吞掉，只在真的在念時才取消
+            if (synth.speaking || synth.pending) synth.cancel();
+            const u = new SpeechSynthesisUtterance(text);
+            window._jaUtterance = u; // iOS 會回收沒被引用的 utterance
+            u.lang = 'ja-JP';
+            u.voice = voice;
+            u.rate = 0.9;
+            let started = false;
+            u.onstart = () => { started = true; };
+            u.onerror = () => { if (!started && !IS_IOS) playJaOnline(text, isSentence); };
+            synth.speak(u);
+            setTimeout(() => { if (!started && !synth.speaking && !IS_IOS) playJaOnline(text, isSentence); }, 450);
+        }
+        // Chrome 第一次呼叫 getVoices() 常是空的，先觸發載入
+        if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+
+        // 單字卡要念的假名：「なに/なん」取第一個、「へ(え)」念括號裡的、去掉「～」
+        function vocabSpeech(v) {
+            const k = v.kana.split('/')[0];
+            const m = k.match(/[（(](.+?)[）)]/);
+            return (m ? m[1] : k).replace(/～/g, '');
+        }
+
         // 1. 課程資料庫
         const courseData = {
             lesson1: {
@@ -193,7 +250,7 @@
                                 <span class="text-lg font-bold text-indigo-900">私<span class="text-xs text-indigo-500 block">（わたし）</span></span>
                                 <span class="text-lg font-bold text-amber-600">は</span>
                                 <span class="text-lg font-bold text-indigo-900">台湾人<span class="text-xs text-indigo-500 block">（たいわんじん）</span></span>
-                                <span class="text-lg font-bold text-indigo-600">です。</span>
+                                <span class="text-lg font-bold text-indigo-600">です。</span>${say('私は台湾人です。')}
                             </div>
                             <p class="text-xs text-slate-500 mt-1">（我是台灣人。/ Watashi wa taiwan-jin desu.）</p>
                         </div>
@@ -209,7 +266,7 @@
                                 <span class="text-lg font-bold text-indigo-900">私<span class="text-xs text-indigo-500 block">（わたし）</span></span>
                                 <span class="text-lg font-bold text-amber-600">は</span>
                                 <span class="text-lg font-bold text-indigo-900">日本人<span class="text-xs text-indigo-500 block">（にほんじん）</span></span>
-                                <span class="text-lg font-bold text-rose-600">じゃありません。</span>
+                                <span class="text-lg font-bold text-rose-600">じゃありません。</span>${say('私は日本人じゃありません。')}
                             </div>
                             <p class="text-xs text-slate-500 mt-1">（我不是日本人。/ Watashi wa nihon-jin ja arimasen.）</p>
                         </div>
@@ -225,7 +282,7 @@
                                 <span class="text-lg font-bold text-indigo-900">あなた</span>
                                 <span class="text-lg font-bold text-amber-600">は</span>
                                 <span class="text-lg font-bold text-indigo-900">学生<span class="text-xs text-indigo-500 block">（がくせい）</span></span>
-                                <span class="text-lg font-bold text-indigo-600">ですか。</span>
+                                <span class="text-lg font-bold text-indigo-600">ですか。</span>${say('あなたは学生ですか。')}
                             </div>
                             <p class="text-xs text-slate-500 mt-1">（你是學生嗎？ / Anata wa gakusei desu ka.）</p>
                         </div>
@@ -290,17 +347,17 @@
                             <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
                                 <h4 class="font-bold text-blue-800">1. これ (Kore) - 這個</h4>
                                 <p class="text-xs text-blue-700 mt-1">在說話者自己身邊的物品。</p>
-                                <p class="text-sm font-bold text-blue-900 mt-2">これは本です。<br><span class="text-xs font-normal text-slate-500">（這是書。）</span></p>
+                                <p class="text-sm font-bold text-blue-900 mt-2">これは本です。${say('これは本です。')}<br><span class="text-xs font-normal text-slate-500">（這是書。）</span></p>
                             </div>
                             <div class="bg-amber-50 p-4 rounded-xl border border-amber-100">
                                 <h4 class="font-bold text-amber-800">2. それ (Sore) - 那個</h4>
                                 <p class="text-xs text-amber-700 mt-1">在聽話者身邊（或稍遠）的物品。</p>
-                                <p class="text-sm font-bold text-amber-900 mt-2">それはスマホです。<br><span class="text-xs font-normal text-slate-500">（那是手機。）</span></p>
+                                <p class="text-sm font-bold text-amber-900 mt-2">それはスマホです。${say('それはスマホです。')}<br><span class="text-xs font-normal text-slate-500">（那是手機。）</span></p>
                             </div>
                             <div class="bg-rose-50 p-4 rounded-xl border border-rose-100">
                                 <h4 class="font-bold text-rose-800">3. あれ (Are) - 那個</h4>
                                 <p class="text-xs text-rose-700 mt-1">離說話者、聽話者都很遠的物品。</p>
-                                <p class="text-sm font-bold text-rose-900 mt-2">あれは鍵です。<br><span class="text-xs font-normal text-slate-500">（那是鑰匙。）</span></p>
+                                <p class="text-sm font-bold text-rose-900 mt-2">あれは鍵です。${say('あれは鍵です。')}<br><span class="text-xs font-normal text-slate-500">（那是鑰匙。）</span></p>
                             </div>
                         </div>
 
@@ -314,12 +371,12 @@
                                 <span class="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-mono">問句</span>
                                 <span class="text-lg font-bold text-indigo-900">これは</span>
                                 <span class="text-lg font-bold text-rose-600">何<span class="text-xs text-rose-500 block">（なん）</span></span>
-                                <span class="text-lg font-bold text-indigo-600">ですか。</span>
+                                <span class="text-lg font-bold text-indigo-600">ですか。</span>${say('これは何ですか。')}
                             </div>
                             <div class="flex items-baseline space-x-2 mt-2 pt-2 border-t border-slate-200">
                                 <span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">答句</span>
                                 <span class="text-lg font-bold text-indigo-900">これは</span>
-                                <span class="text-lg font-bold text-indigo-900">ペンです。</span>
+                                <span class="text-lg font-bold text-indigo-900">ペンです。</span>${say('これはペンです。')}
                             </div>
                         </div>
                     </div>
@@ -376,14 +433,14 @@
                             <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
                                 <h4 class="font-bold text-indigo-700">用法 1：表示所有權（...的）</h4>
                                 <p class="text-sm mt-1">這是大家最熟悉的用法。</p>
-                                <p class="text-base font-bold text-slate-800 mt-2">これは<span class="text-indigo-600">私（わたし）の</span>スマホです。</p>
+                                <p class="text-base font-bold text-slate-800 mt-2">これは<span class="text-indigo-600">私（わたし）の</span>スマホです。</p>${say('これは私のスマホです。')}
                                 <p class="text-xs text-slate-500">（這是我的手機。/ Kore wa watashi no sumaho desu.）</p>
                             </div>
 
                             <div class="p-4 bg-slate-50 rounded-xl border border-slate-100">
                                 <h4 class="font-bold text-indigo-700">用法 2：表示屬性、內容或關聯</h4>
                                 <p class="text-sm mt-1">中文有時不翻譯成「的」，但日文兩個名詞相連時一定要加「の」。</p>
-                                <p class="text-base font-bold text-slate-800 mt-2">彼は<span class="text-indigo-600">日本語（にほんご）の</span>先生です。</p>
+                                <p class="text-base font-bold text-slate-800 mt-2">彼は<span class="text-indigo-600">日本語（にほんご）の</span>先生です。${say('彼は日本語の先生です。')}</p>
                                 <p class="text-xs text-slate-500">（他是日語老師。※注意：中文不說「日語的老師」，但日文必須用「の」連接。）</p>
                             </div>
                         </div>
@@ -398,11 +455,11 @@
                                 <span class="text-xs bg-amber-100 text-amber-700 px-1.5 py-0.5 rounded font-mono">問</span>
                                 <span class="text-lg font-bold text-indigo-900">これは</span>
                                 <span class="text-lg font-bold text-rose-600">誰<span class="text-xs text-rose-500 block">（だれ）</span></span>
-                                <span class="text-lg font-bold text-indigo-900">の車ですか。</span>
+                                <span class="text-lg font-bold text-indigo-900">の車ですか。</span>${say('これは誰の車ですか。')}
                             </div>
                             <div class="flex items-baseline space-x-2 mt-2 pt-2 border-t border-slate-200">
                                 <span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">答</span>
-                                <span class="text-lg font-bold text-indigo-900">這是私の車です。</span>
+                                <span class="text-lg font-bold text-indigo-900">これは私の車です。</span>${say('これは私の車です。')}
                             </div>
                         </div>
                     </div>
@@ -466,7 +523,7 @@
                                 <span class="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono">例句</span>
                                 <span class="text-lg font-bold text-indigo-900">このお茶<span class="text-xs text-indigo-500 block">（おちゃ）</span></span>
                                 <span class="text-lg font-bold text-amber-600">は</span>
-                                <span class="text-lg font-bold text-indigo-900">いくらですか。</span>
+                                <span class="text-lg font-bold text-indigo-900">いくらですか。</span>${say('このお茶はいくらですか。')}
                             </div>
                             <p class="text-xs text-slate-500 mt-1">（這瓶茶多少錢？ / Kono ocha wa ikura desu ka.）</p>
                         </div>
@@ -503,7 +560,7 @@
                             <div class="flex items-baseline space-x-2">
                                 <span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">例句</span>
                                 <span class="text-base text-slate-600">這個是150円。</span>
-                                <span class="text-base font-bold text-indigo-900">これも150円です。</span>
+                                <span class="text-base font-bold text-indigo-900">これも150円です。</span>${say('これも150円です。')}
                             </div>
                             <p class="text-xs text-slate-500 mt-1">（這個「也」是150日圓。/ Kore mo hyakugoju-en desu.）</p>
                         </div>
@@ -567,7 +624,7 @@
                                 <span class="text-xs bg-indigo-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono">例句</span>
                                 <span class="text-lg font-bold text-indigo-900">7時（しちじ）</span>
                                 <span class="text-lg font-bold text-rose-500">に</span>
-                                <span class="text-lg font-bold text-indigo-900">起きます。</span>
+                                <span class="text-lg font-bold text-indigo-900">起きます。</span>${say('しちじに起きます。')}
                             </div>
                             <p class="text-xs text-slate-500 mt-1">（在 7 點起床。/ Shichiji ni okimasu. ※注意：7點要讀作「しちじ (shichiji)」，而非「ななじ」）</p>
                         </div>
@@ -582,7 +639,7 @@
                                 <span class="text-xs bg-emerald-100 text-emerald-700 px-1.5 py-0.5 rounded font-mono">例句</span>
                                 <span class="text-lg font-bold text-indigo-900">台湾（たいわん）</span>
                                 <span class="text-lg font-bold text-indigo-600">へ</span>
-                                <span class="text-lg font-bold text-indigo-900">行きます。</span>
+                                <span class="text-lg font-bold text-indigo-900">行きます。</span>${say('台湾へ行きます。')}
                             </div>
                             <p class="text-xs text-slate-500 mt-1">（去台灣。/ Taiwan e ikimasu.）</p>
                         </div>
@@ -639,15 +696,15 @@
                         <p class="text-sm text-slate-600">當動作有一個特定的「對象」（例如吃什麼、喝什麼、看什麼）時，就要在該名詞後面加上助詞 <strong class="text-indigo-600">を (唸作 o)</strong>。</p>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3">
                             <div>
-                                <p class="text-base font-bold text-indigo-900">ご飯（ごはん）<strong class="text-rose-500">を</strong> 食べます。</p>
+                                <p class="text-base font-bold text-indigo-900">ご飯（ごはん）<strong class="text-rose-500">を</strong> 食べます。</p>${say('ご飯を食べます。')}
                                 <p class="text-xs text-slate-500">（吃飯。/ Gohan o tabemasu.）</p>
                             </div>
                             <div>
-                                <p class="text-base font-bold text-indigo-900">水（みず）<strong class="text-rose-500">を</strong> 飲みます。</p>
+                                <p class="text-base font-bold text-indigo-900">水（みず）<strong class="text-rose-500">を</strong> 飲みます。</p>${say('水を飲みます。')}
                                 <p class="text-xs text-slate-500">（喝水。/ Mizu o nomimasu.）</p>
                             </div>
                             <div>
-                                <p class="text-base font-bold text-indigo-900">新聞（しんぶん）<strong class="text-rose-500">を</strong> 読みます。</p>
+                                <p class="text-base font-bold text-indigo-900">新聞（しんぶん）<strong class="text-rose-500">を</strong> 読みます。</p>${say('新聞を読みます。')}
                                 <p class="text-xs text-slate-500">（讀報紙。/ Shinbun o yomimasu.）</p>
                             </div>
                         </div>
@@ -708,7 +765,7 @@
                         </h3>
                         <p class="text-sm text-slate-600">助詞 <strong class="text-indigo-600">で</strong> 用來表示完成動作所使用的「方法、工具或手段」。</p>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2">
-                            <p class="text-base font-bold text-indigo-900">電車（でんしゃ）<strong class="text-rose-500">で</strong> 会社へ行きます。</p>
+                            <p class="text-base font-bold text-indigo-900">電車（でんしゃ）<strong class="text-rose-500">で</strong> 会社へ行きます。</p>${say('電車で会社へ行きます。')}
                             <p class="text-xs text-slate-500">（搭電車去公司。 / Densha de kaisha e ikimasu.）</p>
                         </div>
 
@@ -720,7 +777,7 @@
                         <div class="p-4 border rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="bg-emerald-50 border-emerald-200 p-3 rounded-lg">
                                 <p class="text-xs text-emerald-800 font-bold">✓ 正確用法</p>
-                                <p class="text-sm font-bold text-emerald-950">歩いて学校へ行きます。</p>
+                                <p class="text-sm font-bold text-emerald-950">歩いて学校へ行きます。${say('歩いて学校へ行きます。')}</p>
                             </div>
                             <div class="bg-rose-50 border-rose-200 p-3 rounded-lg">
                                 <p class="text-xs text-rose-800 font-bold">✗ 錯誤用法</p>
@@ -788,12 +845,12 @@
                             <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
                                 <h4 class="font-bold text-blue-800">1. い-形容詞 (直接接續)</h4>
                                 <p class="text-xs text-blue-700 mt-1">字尾是「い」，可直接放在名詞前修飾。</p>
-                                <p class="text-base font-bold text-blue-900 mt-2">美味しいお茶。<br><span class="text-xs font-normal text-slate-500">（好喝的茶。 / Oishii ocha）</span></p>
+                                <p class="text-base font-bold text-blue-900 mt-2">美味しいお茶。${say('美味しいお茶。')}<br><span class="text-xs font-normal text-slate-500">（好喝的茶。 / Oishii ocha）</span></p>
                             </div>
                             <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
                                 <h4 class="font-bold text-emerald-800">2. な-形容詞 (必須加「な」)</h4>
                                 <p class="text-xs text-emerald-700 mt-1">修飾名詞時，中間必須補上一個「な」。</p>
-                                <p class="text-base font-bold text-emerald-900 mt-2">綺麗な桜。<br><span class="text-xs font-normal text-slate-500">（漂亮的櫻花。 / Kirei na sakura）</span></p>
+                                <p class="text-base font-bold text-emerald-900 mt-2">綺麗な桜。${say('綺麗な桜。')}<br><span class="text-xs font-normal text-slate-500">（漂亮的櫻花。 / Kirei na sakura）</span></p>
                             </div>
                         </div>
 
@@ -803,8 +860,8 @@
                         </h3>
                         <p class="text-sm text-slate-600">當形容詞放在句尾作敘述時，接法如下：</p>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3 text-sm">
-                            <p><strong>い-形容詞字尾 + です：</strong><br>このお茶は <span class="text-blue-600 font-bold">美味しいです</span>。（這瓶茶很好喝。）</p>
-                            <p><strong>な-形容詞（去「な」）+ です：</strong><br>あの部屋は <span class="text-emerald-600 font-bold">静かです</span>。（那個房間很安靜。※注意：絕對不要寫成「静かなです」！）</p>
+                            <p><strong>い-形容詞字尾 + です：</strong><br>このお茶は <span class="text-blue-600 font-bold">美味しいです</span>。${say('このお茶は美味しいです。')}（這瓶茶很好喝。）</p>
+                            <p><strong>な-形容詞（去「な」）+ です：</strong><br>あの部屋は <span class="text-emerald-600 font-bold">静かです</span>。${say('あの部屋は静かです。')}（那個房間很安靜。※注意：絕對不要寫成「静かなです」！）</p>
                         </div>
                     </div>
                 `,
@@ -861,8 +918,8 @@
                         </h3>
                         <p class="text-sm text-slate-600">這兩類的過去肯定與否定規則完全相同：</p>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3 text-sm">
-                            <p><strong>過去肯定：名詞 / な-形容詞 + でした</strong><br>昨日は <span class="text-indigo-600 font-bold">雨（あめ）でした</span>。（昨天是下雨天。）<br>昨日は <span class="text-indigo-600 font-bold">暇（ひま）でした</span>。（昨天我很閒。）</p>
-                            <p><strong>過去否定：名詞 / な-形容詞 + じゃありませんでした</strong><br>昨日は <span class="text-rose-600 font-bold">雨じゃありませんでした</span>。（昨天不是下雨天。）</p>
+                            <p><strong>過去肯定：名詞 / な-形容詞 + でした</strong><br>昨日は <span class="text-indigo-600 font-bold">雨（あめ）でした</span>。${say('昨日は雨でした。')}（昨天是下雨天。）<br>昨日は <span class="text-indigo-600 font-bold">暇（ひま）でした</span>。${say('昨日は暇でした。')}（昨天我很閒。）</p>
+                            <p><strong>過去否定：名詞 / な-形容詞 + じゃありませんでした</strong><br>昨日は <span class="text-rose-600 font-bold">雨じゃありませんでした</span>。${say('昨日は雨じゃありませんでした。')}（昨天不是下雨天。）</p>
                         </div>
 
                         <h3 class="font-bold text-lg text-slate-800 border-b pb-2 pt-4 flex items-center">
@@ -871,8 +928,8 @@
                         </h3>
                         <p class="text-sm text-slate-600">特別注意！い-形容詞過去式**千萬不能**直接加 でした。它必須改變字尾：</p>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-3 text-sm">
-                            <p><strong>過去肯定：去「い」+ かったです</strong><br>昨日はとても <span class="text-indigo-600 font-bold">忙（いそが）しかったです</span>。（昨天非常忙碌。）</p>
-                            <p><strong>過去否定：去「い」+ くなかったです</strong><br>昨日は <span class="text-rose-600 font-bold">忙しくなかったです</span>。（昨天不忙。）</p>
+                            <p><strong>過去肯定：去「い」+ かったです</strong><br>昨日はとても <span class="text-indigo-600 font-bold">忙（いそが）しかったです</span>。${say('昨日はとても忙しかったです。')}（昨天非常忙碌。）</p>
+                            <p><strong>過去否定：去「い」+ くなかったです</strong><br>昨日は <span class="text-rose-600 font-bold">忙しくなかったです</span>。${say('昨日は忙しくなかったです。')}（昨天不忙。）</p>
                         </div>
                     </div>
                 `,
@@ -931,12 +988,12 @@
                             <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
                                 <h4 class="font-bold text-blue-800">1. 過去肯定：～ました</h4>
                                 <p class="text-xs text-blue-700 mt-1">表示過去已經完成的動作。</p>
-                                <p class="text-sm font-bold text-blue-900 mt-2">昨日勉強しました。<br><span class="text-xs font-normal text-slate-500">（昨天讀書了。）</span></p>
+                                <p class="text-sm font-bold text-blue-900 mt-2">昨日勉強しました。${say('昨日勉強しました。')}<br><span class="text-xs font-normal text-slate-500">（昨天讀書了。）</span></p>
                             </div>
                             <div class="bg-rose-50 p-4 rounded-xl border border-rose-100">
                                 <h4 class="font-bold text-rose-800">2. 過去否定：～ませんでした</h4>
                                 <p class="text-xs text-rose-700 mt-1">表示過去沒有做某個動作。</p>
-                                <p class="text-sm font-bold text-rose-900 mt-2">昨日買いませんでした。<br><span class="text-xs font-normal text-slate-500">（昨天沒有買。）</span></p>
+                                <p class="text-sm font-bold text-rose-900 mt-2">昨日買いませんでした。${say('昨日買いませんでした。')}<br><span class="text-xs font-normal text-slate-500">（昨天沒有買。）</span></p>
                             </div>
                         </div>
 
@@ -946,7 +1003,7 @@
                         </h3>
                         <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2 text-sm">
                             <p><strong>結合地點與交通手段：</strong></p>
-                            <p class="text-base font-bold text-slate-800">先週（せんしゅう）、新幹線で 京都（きょうと）へ 行きました。</p>
+                            <p class="text-base font-bold text-slate-800">先週（せんしゅう）、新幹線で 京都（きょうと）へ 行きました。${say('先週、新幹線で京都へ行きました。')}</p>
                             <p class="text-xs text-slate-500">（上週搭乘新幹線去了京都。/ Senshuu, shinkansen de kyouto e ikimashita.）</p>
                         </div>
                     </div>
@@ -1082,8 +1139,8 @@
 
             vocabList.forEach((v) => {
                 const card = document.createElement("div");
-                card.className = "group h-28 [perspective:1000px] cursor-pointer";
-                
+                card.className = "group relative h-28 [perspective:1000px] cursor-pointer";
+
                 card.innerHTML = `
                     <div class="vocab-card relative w-full h-full text-center transition-transform duration-500 [transform-style:preserve-3d] rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md flex flex-col justify-center items-center p-4">
                         <div class="absolute inset-0 w-full h-full [backface-visibility:hidden] flex flex-col justify-center items-center bg-white rounded-2xl">
@@ -1096,7 +1153,13 @@
                             <p class="text-base font-bold mt-1">${v.meaning}</p>
                         </div>
                     </div>
+                    <button type="button" aria-label="朗讀：${v.kanji}" title="朗讀" class="speak-btn absolute top-1 right-1 z-10 w-11 h-11 flex items-center justify-center rounded-full text-indigo-600 hover:bg-indigo-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-500 [transform:translateZ(1px)]"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></button>
                 `;
+
+                card.querySelector('.speak-btn').addEventListener('click', (e) => {
+                    e.stopPropagation(); // 按喇叭不翻卡
+                    speakJa(vocabSpeech(v), false);
+                });
 
                 card.addEventListener('click', function() {
                     const innerCard = this.querySelector('.vocab-card');
