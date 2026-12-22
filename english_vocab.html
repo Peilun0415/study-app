@@ -3917,31 +3917,45 @@
             }
 
             // 逐字合併：同一個字取最後練習時間較新的那份，兩邊都不會被整包覆蓋
+            function merge(snap) {
+                const cloud = snap.exists() ? (snap.data().words || {}) : {};
+                let changed = false, needPush = false;
+                vocabDB.forEach(w => {
+                    const c = cloud[w.word];
+                    const lt = w.lastReviewed || 0, ct = c ? (c.lastReviewed || 0) : -1;
+                    // 時間一樣（例如匯入的舊紀錄沒有時間）而這台沒練過，也採用雲端，免得上傳時把它蓋掉
+                    if (c && (ct > lt || (ct === lt && !touched(w)))) {
+                        PROGRESS_KEYS.forEach(k => { if (c[k] !== undefined && c[k] !== null) w[k] = c[k]; });
+                        changed = true;
+                    } else if (touched(w) && (!c || lt > ct)) needPush = true;
+                });
+                if (changed) {
+                    const pending = timer;
+                    saveDatabase(); // 會透過 onVocabSaved 排程上傳
+                    // 只是收下別台的紀錄就不必傳回去，免得兩台互相觸發上傳
+                    if (!needPush && !pending) { clearTimeout(timer); timer = null; }
+                    renderDashboard();
+                    if (fcFiltered.length) renderFlashcard();
+                    renderWordBank();
+                    showToast('已載入其他裝置的學習紀錄');
+                }
+                if (needPush) push();
+                else if (!timer) setState('synced');
+            }
             async function pull() {
                 if (!user) return;
                 setState('syncing');
-                try {
-                    const snap = await F.getDoc(ref());
-                    const cloud = snap.exists() ? (snap.data().words || {}) : {};
-                    let changed = false, needPush = false;
-                    vocabDB.forEach(w => {
-                        const c = cloud[w.word];
-                        const lt = w.lastReviewed || 0, ct = c ? (c.lastReviewed || 0) : -1;
-                        // 時間一樣（例如匯入的舊紀錄沒有時間）而這台沒練過，也採用雲端，免得上傳時把它蓋掉
-                        if (c && (ct > lt || (ct === lt && !touched(w)))) {
-                            PROGRESS_KEYS.forEach(k => { if (c[k] !== undefined && c[k] !== null) w[k] = c[k]; });
-                            changed = true;
-                        } else if (touched(w) && (!c || lt > ct)) needPush = true;
-                    });
-                    if (changed) {
-                        saveDatabase(); // 也會排程上傳
-                        renderDashboard();
-                        if (fcFiltered.length) renderFlashcard();
-                        renderWordBank();
-                        showToast('已從雲端載入學習紀錄');
-                    } else if (needPush) push();
-                    else setState('synced');
-                } catch (e) { console.error('讀取雲端紀錄失敗', e); setState('error'); }
+                try { merge(await F.getDoc(ref())); }
+                catch (e) { console.error('讀取雲端紀錄失敗', e); setState('error'); }
+            }
+            // 即時監聽：別台裝置上傳後幾秒內就合併進來，兩台輪流用時不會拿舊紀錄作答而蓋掉另一台的
+            let unlisten = null;
+            function listen() {
+                if (unlisten) unlisten();
+                unlisten = F.onSnapshot(ref(), snap => {
+                    if (snap.metadata.hasPendingWrites) return; // 自己剛寫入、還沒到伺服器的版本
+                    merge(snap);
+                }, e => { console.error('即時同步中斷', e); setState('error'); });
             }
 
             window.onVocabSaved = () => {
@@ -3958,7 +3972,8 @@
 
             A.onAuthStateChanged(auth, u => {
                 user = u;
-                if (u) pull(); else setState('signedout');
+                if (unlisten) { unlisten(); unlisten = null; }
+                if (u) { setState('syncing'); listen(); } else setState('signedout');
             });
 
             btn.onclick = async () => {
@@ -3973,7 +3988,7 @@
                         else showToast(`登入失敗（${e.code || e.message}），請稍後再試`);
                     }
                 } else if (state === 'error') {
-                    pull();
+                    listen();
                 } else if (confirm(`目前以 ${user.email} 同步學習紀錄。\n要登出嗎？登出後這支裝置上的紀錄仍會保留。`)) {
                     if (timer) await push();
                     await A.signOut(auth);
