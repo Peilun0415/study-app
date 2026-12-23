@@ -1149,7 +1149,7 @@
 
                     <div style="display:flex; gap:10px;">
                         <button onclick="resetQuizView()" style="flex:1; padding:12px; border-radius: 10px; border:1px solid #cbd5e1; font-weight:700; font-size:14px;">返回測驗中心</button>
-                        <button onclick="startQuiz()" style="flex:1; padding:12px; border-radius: 10px; background:var(--brand); color:#fff; font-weight:700; font-size:14px;">再測一回合</button>
+                        <button id="quiz-again-btn" onclick="startQuiz()" style="flex:1; padding:12px; border-radius: 10px; background:var(--brand); color:#fff; font-weight:700; font-size:14px;">再測一回合</button>
                     </div>
                 </div>
             </div>
@@ -2659,6 +2659,8 @@
         let fcFlipped = false;
 
         let quizMode = 'en2zh';
+        let taskActive = false;  // 今日任務借用測驗畫面時為 true
+        let taskKinds = [];      // 與 quizPool 同索引：'review' | 'learn' | 'newtest' | 'retry'
         let quizCount = 10;
         let quizPool = [];
         let quizIdx = 0;
@@ -3320,12 +3322,44 @@
         }
 
         function resetQuizView() {
+            taskActive = false;
             document.getElementById('quiz-setup').classList.remove('hidden');
             document.getElementById('quiz-active').classList.add('hidden');
             document.getElementById('quiz-result').classList.add('hidden');
         }
 
+        function startTodayTask() {
+            const t = buildTodayTask(vocabDB, Date.now(), getNewPerDay());
+            if (!t.reviews.length && !t.newWords.length) {
+                showToast('今天沒有要複習或學習的字');
+                return;
+            }
+            switchTab('quiz');
+            taskActive = true;
+            quizPool = [...t.reviews, ...t.newWords];
+            taskKinds = [...t.reviews.map(() => 'review'), ...t.newWords.map(() => 'learn')];
+            quizIdx = 0;
+            quizCorrect = 0;
+            quizWrongSession = [];
+            document.getElementById('quiz-setup').classList.add('hidden');
+            document.getElementById('quiz-result').classList.add('hidden');
+            document.getElementById('quiz-active').classList.remove('hidden');
+            renderQuizQuestion();
+        }
+
+        // 把字排到本次任務最後面（新字學習卡看完、答錯要再測一次）
+        function taskEnqueue(w, kind) {
+            quizPool.push(w);
+            taskKinds.push(kind);
+        }
+
+        function taskLearned() {
+            taskEnqueue(quizPool[quizIdx], 'newtest');
+            nextQuizQuestion();
+        }
+
         function startQuiz() {
+            taskActive = false;
             let candidates = [];
             const levelVal = document.getElementById('quiz-level-select').value;
 
@@ -3402,8 +3436,14 @@
             window.scrollTo({ top: 0 });
 
             const baseSubTypes = ['en2zh', 'zh2en', 'spelling', 'cloze'];
+            const taskKind = taskActive ? taskKinds[quizIdx] : null;
 
-            if (quizMode === 'weakness') {
+            if (taskKind === 'learn') {
+                renderTaskLearnCard(target, total);
+                return;
+            } else if (taskActive) {
+                currentQuestionSubtype = srsQuestionType(target, taskKind === 'newtest');
+            } else if (quizMode === 'weakness') {
                 currentQuestionSubtype = baseSubTypes[quizIdx % baseSubTypes.length];
                 currentQuestionIsWeakFocus = true;
             } else if (quizMode === 'mixed') {
@@ -3422,14 +3462,16 @@
                 cloze: '句子填空選擇'
             };
 
-            const badgeLabel = quizMode === 'mixed'
+            const taskPrefix = { review: '複習', newtest: '新字測驗', retry: '再測一次' };
+            const badgeLabel = taskActive ? `${taskPrefix[taskKind]}・${typeNames[currentQuestionSubtype]}`
+                : quizMode === 'mixed'
                 ? (currentQuestionIsWeakFocus ? `綜合・弱點 (${typeNames[currentQuestionSubtype]})` : `綜合・${typeNames[currentQuestionSubtype]}`)
                 : typeNames[currentQuestionSubtype];
 
             document.getElementById('quiz-progress-text').textContent = `第 ${quizIdx + 1} / ${total} 題`;
             const typeBadgeEl = document.getElementById('quiz-type-badge');
             typeBadgeEl.textContent = badgeLabel;
-            if (quizMode === 'mixed') {
+            if (quizMode === 'mixed' && !taskActive) {
                 typeBadgeEl.style.background = currentQuestionIsWeakFocus ? 'var(--rose-light)' : 'var(--indigo-light)';
                 typeBadgeEl.style.color = currentQuestionIsWeakFocus ? 'var(--rose)' : 'var(--indigo)';
             } else {
@@ -3524,6 +3566,36 @@
                     if (inp) inp.focus();
                 }, 250);
             }
+        }
+
+        // 今日任務的新字學習卡：先看完整記憶點，按「記住了，測我」後排到後面測一題
+        function renderTaskLearnCard(target, total) {
+            const say = target.word.replace(/'/g, "\\'");
+            document.getElementById('quiz-progress-text').textContent = `第 ${quizIdx + 1} / ${total} 題`;
+            const badge = document.getElementById('quiz-type-badge');
+            badge.textContent = '新字學習';
+            badge.style.background = 'var(--brand-light)';
+            badge.style.color = 'var(--brand)';
+            document.getElementById('quiz-score-live').textContent = `答對：${quizCorrect}`;
+            document.getElementById('quiz-progress-bar').style.width = `${((quizIdx + 1) / total) * 100}%`;
+            document.getElementById('quiz-feedback-card').classList.add('hidden');
+            document.getElementById('quiz-next-area').classList.add('hidden');
+            document.getElementById('quiz-prompt-box').innerHTML = `
+                <div style="display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;">
+                    <h3 style="font-size:32px; font-weight:800;">${target.word}</h3>
+                    <button type="button" onclick="speakText('${say}')" aria-label="朗讀 ${target.word}" title="朗讀發音" style="background:var(--brand-light); color:var(--brand); width:44px; height:44px; border-radius:999px; font-size:18px;">${ICON['volume-2']}</button>
+                </div>
+                <div style="font-size:13px; color:var(--text-sub); font-family:monospace; margin-top:4px;">${target.phonetic} (${target.pos})</div>
+                <div style="font-size:20px; font-weight:800; color:var(--brand); margin-top:8px;">${target.meaning}</div>
+                <div style="text-align:left; margin-top:14px; font-size:14px; line-height:1.6; display:flex; flex-direction:column; gap:8px;">
+                    <div><strong>例句：</strong>${target.exampleEn}<br><span style="color:var(--text-sub);">${target.exampleZh}</span></div>
+                    <div><strong>${ICON['lightbulb']} 聯想：</strong>${target.memory.assoc}</div>
+                    <div><strong>拆解：</strong>${target.memory.root}</div>
+                    <div style="color:#be123c;">${target.memory.confuse}</div>
+                </div>
+            `;
+            document.getElementById('quiz-answer-area').innerHTML = `<button type="button" class="primary-btn" onclick="taskLearned()">記住了，測我</button>`;
+            setTimeout(() => speakText(target.word), 250);
         }
 
         function getSmartDistractors(target, count) {
@@ -3669,6 +3741,17 @@
                 speakText(target.word);
             }
 
+            if (taskActive) {
+                const kind = taskKinds[quizIdx];
+                const now = Date.now();
+                if (isCorrect) {
+                    if (kind === 'review') srsOnCorrect(target, now);
+                    else if (kind === 'newtest') srsIntroduce(target, now);
+                } else {
+                    taskEnqueue(target, kind === 'review' ? 'retry' : kind); // 當天要再答對一次才算接回來
+                }
+            }
+
             document.getElementById('quiz-score-live').textContent = `答對：${quizCorrect}`;
             document.getElementById('quiz-next-area').classList.remove('hidden');
             document.getElementById('quiz-next-area').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -3688,8 +3771,11 @@
             document.getElementById('quiz-active').classList.add('hidden');
             document.getElementById('quiz-result').classList.remove('hidden');
 
-            const total = quizPool.length;
-            const rate = Math.round((quizCorrect / total) * 100);
+            const total = taskActive ? taskKinds.filter(k => k !== 'learn').length : quizPool.length;
+            const rate = total ? Math.round((quizCorrect / total) * 100) : 0;
+            const againBtn = document.getElementById('quiz-again-btn');
+            againBtn.textContent = taskActive ? '回今日任務' : '再測一回合';
+            againBtn.onclick = taskActive ? () => switchTab('dashboard') : startQuiz;
             document.getElementById('quiz-final-rate').textContent = `${rate}%`;
             document.getElementById('quiz-final-summary').textContent = `本回合共 ${total} 題，答對 ${quizCorrect} 題，答錯 ${quizWrongSession.length} 題`;
 
