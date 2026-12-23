@@ -572,6 +572,11 @@
             background: var(--brand-light);
         }
 
+        /* 選取＝外框加粗＋淡底 */
+        .q-opt-btn.opt-selected { border-color: var(--brand); background: var(--brand-light); box-shadow: inset 0 0 0 1px var(--brand); }
+        .q-opt-btn.opt-selected .opt-key { background: var(--brand); color: #fff; }
+        .primary-btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
         .q-opt-btn.opt-correct {
             border-color: var(--emerald) !important;
             background: var(--emerald-light) !important;
@@ -1077,7 +1082,7 @@
                     </div>
 
                     <button onclick="startQuiz()" class="primary-btn">開始針對性測驗</button>
-                    <p class="kbd-hint" style="text-align:center; font-size:12px; color:var(--text-muted); margin-top:8px;">作答時可用鍵盤：1–4 選答案，Enter 下一題</p>
+                    <p class="kbd-hint" style="text-align:center; font-size:12px; color:var(--text-muted); margin-top:8px;">作答時可用鍵盤：1–4 選答案，Enter 送出／下一題</p>
                 </div>
 
                 <!-- 作答中畫面 -->
@@ -3277,7 +3282,9 @@
                     else if (e.key.toLowerCase() === 'r') { speakCurrentWord(); }
                 } else if (currentTab === 'quiz' && !document.getElementById('quiz-active').classList.contains('hidden')) {
                     const nextVisible = !document.getElementById('quiz-next-area').classList.contains('hidden');
+                    const choiceSubmit = document.getElementById('choice-submit-btn');
                     if (e.key === 'Enter' && nextVisible) { e.preventDefault(); nextQuizQuestion(); }
+                    else if (e.key === 'Enter' && choiceSubmit && !choiceSubmit.disabled) { e.preventDefault(); confirmChoice(); }
                     else if (/^[1-4]$/.test(e.key) && !quizLocked) {
                         const btn = document.querySelectorAll('.q-opt-btn')[Number(e.key) - 1];
                         if (btn) { e.preventDefault(); btn.click(); }
@@ -3500,24 +3507,24 @@
                     <div style="font-size:13px; color:var(--text-sub); font-family:monospace; margin-top:4px;">${target.phonetic} (${target.pos})</div>
                 `;
                 answerArea.innerHTML = choices.map((c, i) => `
-                    <button type="button" onclick="submitChoiceAnswer('${c.id}', this)" data-id="${c.id}" class="q-opt-btn">
+                    <button type="button" onclick="pickChoice('${c.id}', this)" data-id="${c.id}" aria-pressed="false" class="q-opt-btn">
                         <span><span class="opt-key">${i + 1}</span>${c.meaning}</span>
                     </button>
-                `).join('');
+                `).join('') + CHOICE_SUBMIT_BTN;
                 setTimeout(() => speakText(target.word), 250);
 
             } else if (currentQuestionSubtype === 'zh2en') {
                 promptBox.innerHTML = `
                     <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">請選出符合此中文意思的英文單字</div>
                     <h3 style="font-size:24px; font-weight:800; color:var(--brand); margin:6px 0;">${target.meaning}</h3>
-                    <div style="font-size:12.5px; color:var(--text-sub);">詞性提示：${target.pos} • 字首提示：${target.word[0].toUpperCase()}___</div>
+                    <div style="font-size:12.5px; color:var(--text-sub);">詞性提示：${target.pos}</div>
                 `;
                 answerArea.innerHTML = choices.map((c, i) => `
-                    <button type="button" onclick="submitChoiceAnswer('${c.id}', this)" data-id="${c.id}" class="q-opt-btn" style="font-weight:800; font-size:16px;">
+                    <button type="button" onclick="pickChoice('${c.id}', this)" data-id="${c.id}" aria-pressed="false" class="q-opt-btn" style="font-weight:800; font-size:16px;">
                         <span><span class="opt-key">${i + 1}</span>${c.word}</span>
                         <span style="font-size:12px; font-family:monospace; color:var(--text-muted); font-weight:400;">${c.phonetic}</span>
                     </button>
-                `).join('');
+                `).join('') + CHOICE_SUBMIT_BTN;
 
             } else if (currentQuestionSubtype === 'cloze') {
                 const regex = new RegExp(`\\b${target.word}(s|es|d|ed|ing)?\\b`, 'i');
@@ -3530,17 +3537,17 @@
                     <p style="font-size:16.5px; font-weight:800; line-height:1.5; margin-bottom:6px;">"${blankSentence}"</p>
                 `;
                 answerArea.innerHTML = choices.map((c, i) => `
-                    <button type="button" onclick="submitChoiceAnswer('${c.id}', this)" data-id="${c.id}" class="q-opt-btn" style="font-weight:800; font-size:15.5px;">
+                    <button type="button" onclick="pickChoice('${c.id}', this)" data-id="${c.id}" aria-pressed="false" class="q-opt-btn" style="font-weight:800; font-size:15.5px;">
                         <span><span class="opt-key">${i + 1}</span>${c.word}</span>
                         <span style="font-size:12px; color:var(--text-muted); font-weight:400;">${c.pos}</span>
                     </button>
-                `).join('');
+                `).join('') + CHOICE_SUBMIT_BTN;
 
             } else if (currentQuestionSubtype === 'spelling') {
                 promptBox.innerHTML = `
                     <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:4px;">聽發音與中文釋義，拼寫出完整英文單字</div>
                     <h3 style="font-size:22px; font-weight:800; color:var(--brand); margin:4px 0;">${target.meaning}</h3>
-                    <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px;">詞性：${target.pos} • 音標：${target.phonetic}</div>
+                    <div style="font-size:12.5px; color:var(--text-sub); margin-bottom:10px;">詞性：${target.pos}</div>
                     <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
                         <button type="button" onclick="speakText('${target.word.replace(/'/g, "\\'")}')" class="speak-pill-btn" style="padding:7px 14px; font-size:12.5px;">
                             ${ICON['volume-2']} 聆聽單字發音
@@ -3586,14 +3593,32 @@
                 </div>
                 <div style="font-size:13px; color:var(--text-sub); font-family:monospace; margin-top:4px;">${target.phonetic} (${target.pos})</div>
                 <div style="font-size:20px; font-weight:800; color:var(--brand); margin-top:8px;">${target.meaning}</div>
-                <div style="text-align:left; margin-top:14px; font-size:14px; line-height:1.6; display:flex; flex-direction:column; gap:8px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-                        <div><strong>例句：</strong>${target.exampleEn}<br><span style="color:var(--text-sub);">${target.exampleZh}</span></div>
+                <!-- 跟單字卡背面同樣的五格記憶點 -->
+                <div class="mem-grid" style="text-align:left; margin-top:14px;">
+                    <div class="mem-box mem-amber">
+                        <div class="mem-title" style="color:#92400e;">${ICON['lightbulb']} 1. 聯想記憶（諧音/畫面）</div>
+                        <div>${target.memory.assoc}</div>
+                    </div>
+                    <div class="mem-box mem-indigo">
+                        <div class="mem-title" style="color:#3730a3;">${ICON['puzzle']} 2. 字根字首拆解</div>
+                        <div>${target.memory.root}</div>
+                    </div>
+                    <div class="mem-box mem-emerald mem-span-2">
+                        <div class="mem-title" style="color:#065f46;">${ICON['messages-square']} 3. 生活對話情境</div>
+                        <div style="white-space:pre-line;">${target.memory.context}</div>
+                    </div>
+                    <div class="mem-box mem-slate mem-span-2" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                        <div>
+                            <div class="mem-title" style="color:var(--text-main);">${ICON['quote']} 4. 實用經典例句</div>
+                            <div style="font-weight:700;">${target.exampleEn}</div>
+                            <div style="color:var(--text-sub); font-size:13px;">${target.exampleZh}</div>
+                        </div>
                         <button type="button" onclick="speakText(quizPool[quizIdx].exampleEn)" aria-label="朗讀例句" style="background:#fff; border:1px solid #cbd5e1; min-height:44px; padding:6px 12px; border-radius:10px; font-size:12px; font-weight:700; color:var(--brand); flex-shrink:0;">${ICON['volume-2']} 朗讀</button>
                     </div>
-                    <div><strong>${ICON['lightbulb']} 聯想：</strong>${target.memory.assoc}</div>
-                    <div><strong>拆解：</strong>${target.memory.root}</div>
-                    <div style="color:#be123c;">${target.memory.confuse}</div>
+                    <div class="mem-box mem-rose mem-span-2">
+                        <div class="mem-title" style="color:#9f1239;">${ICON['triangle-alert']} 5. 易混淆雙胞胎提醒</div>
+                        <div>${target.memory.confuse}</div>
+                    </div>
                 </div>
             `;
             document.getElementById('quiz-answer-area').innerHTML = `<button type="button" class="primary-btn" onclick="taskLearned()">下一個</button>`;
@@ -3618,6 +3643,29 @@
                 masked = w[0] + ' _ '.repeat(Math.max(0, w.length - 2)) + (w.length > 1 ? w[w.length - 1] : '');
             }
             document.getElementById('spelling-hint-display').textContent = `${masked} (${w.length} 字母)`;
+        }
+
+        // 選擇題：點選項先選取（英文選項順便念出來），按「確定送出」才判分
+        const CHOICE_SUBMIT_BTN = `<button type="button" id="choice-submit-btn" class="primary-btn" onclick="confirmChoice()" disabled>先選一個答案</button>`;
+        function pickChoice(id, btnEl) {
+            if (quizLocked) return;
+            document.querySelectorAll('.q-opt-btn').forEach(b => {
+                const on = b === btnEl;
+                b.classList.toggle('opt-selected', on);
+                b.setAttribute('aria-pressed', on);
+            });
+            const sub = document.getElementById('choice-submit-btn');
+            sub.disabled = false;
+            sub.textContent = '確定送出';
+            // 英翻中的選項是中文，念它背後的英文字會洩漏答案，所以不念
+            if (currentQuestionSubtype !== 'en2zh') speakText(vocabDB.find(w => w.id === id).word);
+        }
+        function confirmChoice() {
+            const sel = document.querySelector('.q-opt-btn.opt-selected');
+            if (!sel || quizLocked) return;
+            document.getElementById('choice-submit-btn').remove();
+            sel.classList.remove('opt-selected'); // 送出後改由對／錯的綠紅標示
+            submitChoiceAnswer(sel.dataset.id, sel);
         }
 
         function submitChoiceAnswer(selectedId, btnEl) {
