@@ -119,3 +119,19 @@ test('srsCloudLacksSchedule: 本機有排程、雲端沒有 → 要上傳', () =
     assert.equal(S.srsCloudLacksSchedule({ srsStage: 2 }, { srsStage: 2 }), false);
     assert.equal(S.srsCloudLacksSchedule({ srsStage: null }, null), false);
 });
+
+test('srsClearIfCloudLacks: 雲端較新但沒有排程（舊版寫的）→ 清掉本機排程，重新轉換時依雲端熟悉度排', () => {
+    const w = { word: 'abc', mastery: 'mastered', attempts: 5, srsStage: null, dueAt: null, lastReviewed: 9 };
+    assert.equal(S.srsClearIfCloudLacks(w, { srsStage: null }), true);
+    assert.equal(w.srsStage, undefined);
+    S.migrateSchedule([w], NOW);
+    assert.equal(w.srsStage, 2);
+    const v = { srsStage: 1, dueAt: D(2) };
+    assert.equal(S.srsClearIfCloudLacks(v, { srsStage: 3, dueAt: D(5) }), false);
+    assert.equal(v.srsStage, 1);
+});
+
+test('buildTodayTask: 不在排程裡的字（自由練習）不算進今日已完成', () => {
+    const db = [mk('free', { lastReviewed: NOW }), mk('done', { srsStage: 2, dueAt: D(7), lastReviewed: NOW })];
+    assert.equal(S.buildTodayTask(db, NOW, 0).doneToday, 1);
+});

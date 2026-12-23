@@ -3749,6 +3749,8 @@
                     if (kind === 'review') srsOnCorrect(target, now);
                     else if (kind === 'newtest') srsIntroduce(target, now);
                 } else {
+                    // 新字答錯也算今天學過，免得中途離開後又多給一個新字（排程已由 srsOnWrong 排到明天）
+                    if (kind === 'newtest') target.introducedAt = dayStart(now);
                     taskEnqueue(target, kind === 'review' ? 'retry' : kind); // 當天要再答對一次才算接回來
                 }
             }
@@ -4104,7 +4106,7 @@
             function merge(snap) {
                 const data = snap.exists() ? snap.data() : {};
                 const cloud = data.words || {}, cloudReset = data.resetAt || 0;
-                let changed = false, needPush = cloudReset < localReset(), wasReset = false;
+                let changed = false, needPush = cloudReset < localReset(), wasReset = false, needMigrate = false;
                 // 別台按了「重設進度」：清掉重設時間以前練習的紀錄，之後才練的保留
                 if (cloudReset > localReset()) {
                     const fresh = generateComplete700Database();
@@ -4125,6 +4127,7 @@
                     // 時間一樣（例如匯入的舊紀錄沒有時間）而這台沒練過，也採用雲端，免得上傳時把它蓋掉
                     if (c && (ct > lt || (ct === lt && !touched(w)))) {
                         PROGRESS_KEYS.forEach(k => { if (c[k] !== undefined && c[k] !== null) w[k] = c[k]; });
+                        if (srsClearIfCloudLacks(w, c)) needMigrate = true;
                         changed = true;
                     } else {
                         if (touched(w) && (!c || lt > ct)) needPush = true;
@@ -4133,6 +4136,8 @@
                         if (touched(w) && srsCloudLacksSchedule(w, c)) needPush = true;
                     }
                 });
+                // 雲端紀錄是舊版寫的（沒有排程）：依雲端的熟悉度重新排，並把排程傳上去
+                if (needMigrate && migrateSchedule(vocabDB, Date.now()) > 0) { changed = true; needPush = true; }
                 if (changed) {
                     const pending = timer;
                     saveDatabase(); // 會透過 onVocabSaved 排程上傳

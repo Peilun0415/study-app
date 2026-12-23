@@ -58,7 +58,7 @@ function buildTodayTask(db, now, newPerDay) {
         overdueCount: reviews.filter(w => w.dueAt < today).length,
         newBlockedByHeavy,
         learnedToday,
-        doneToday: db.filter(w => w.lastReviewed >= today && !isDue(w, now)).length,
+        doneToday: db.filter(w => w.srsStage != null && w.lastReviewed >= today && !isDue(w, now)).length,
         tomorrowCount: db.filter(w => w.dueAt != null && w.dueAt <= tomorrow).length
     };
 }
@@ -103,10 +103,19 @@ function srsAdoptCloudSchedule(w, c) {
     return true;
 }
 
+// 採用了較新的雲端紀錄、但它沒有排程（舊版 App 寫的）：清掉本機排程，之後 migrateSchedule
+// 會依雲端的熟悉度重新排，免得已熟悉的字被當成新字。回傳是否有清。
+function srsClearIfCloudLacks(w, c) {
+    if (c.srsStage != null) return false;
+    w.srsStage = undefined;
+    w.dueAt = null;
+    return true;
+}
+
 function srsCloudLacksSchedule(w, c) {
     return w.srsStage != null && (!c || c.srsStage == null);
 }
 
 if (typeof module !== 'undefined') {
-    module.exports = { SRS_INTERVALS, SRS_HEAVY_REVIEW, SRS_MIGRATE_PER_DAY, dayStart, addDays, isDue, srsOnCorrect, srsOnWrong, srsIntroduce, srsQuestionType, buildTodayTask, migrateSchedule, srsAdoptCloudSchedule, srsCloudLacksSchedule };
+    module.exports = { SRS_INTERVALS, SRS_HEAVY_REVIEW, SRS_MIGRATE_PER_DAY, dayStart, addDays, isDue, srsOnCorrect, srsOnWrong, srsIntroduce, srsQuestionType, buildTodayTask, migrateSchedule, srsAdoptCloudSchedule, srsCloudLacksSchedule, srsClearIfCloudLacks };
 }
