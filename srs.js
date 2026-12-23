@@ -93,6 +93,20 @@ function migrateSchedule(db, now) {
     return todo.length;
 }
 
+// 雲端同步：兩邊最後練習時間相同（例如兩台各自轉換舊進度）時，採用雲端已經有的排程，
+// 讓先上傳的那台說了算；兩台的「今天」可能差一天，各算各的日期會不一致。回傳是否有變更。
+function srsAdoptCloudSchedule(w, c) {
+    if (!c || c.srsStage == null || (c.lastReviewed || 0) !== (w.lastReviewed || 0)) return false;
+    const keys = ['srsStage', 'dueAt', 'introducedAt'];
+    if (keys.every(k => (w[k] ?? null) === (c[k] ?? null))) return false;
+    keys.forEach(k => { w[k] = c[k] ?? null; });
+    return true;
+}
+
+function srsCloudLacksSchedule(w, c) {
+    return w.srsStage != null && (!c || c.srsStage == null);
+}
+
 if (typeof module !== 'undefined') {
-    module.exports = { SRS_INTERVALS, SRS_HEAVY_REVIEW, SRS_MIGRATE_PER_DAY, dayStart, addDays, isDue, srsOnCorrect, srsOnWrong, srsIntroduce, srsQuestionType, buildTodayTask, migrateSchedule };
+    module.exports = { SRS_INTERVALS, SRS_HEAVY_REVIEW, SRS_MIGRATE_PER_DAY, dayStart, addDays, isDue, srsOnCorrect, srsOnWrong, srsIntroduce, srsQuestionType, buildTodayTask, migrateSchedule, srsAdoptCloudSchedule, srsCloudLacksSchedule };
 }

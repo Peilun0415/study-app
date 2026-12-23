@@ -96,3 +96,26 @@ test('migrateSchedule: 每天到期 ≤ 30、弱點今天、陌生維持新字�
     S.migrateSchedule(rev, NOW);
     assert.equal(rev.find(w => w.word === 'm123').dueAt, db.find(w => w.word === 'm123').dueAt);
 });
+
+test('srsAdoptCloudSchedule: 時間相同且雲端有排程 → 採用雲端，只有不同時才回報變更', () => {
+    const w = { lastReviewed: 5, srsStage: 2, dueAt: D(3), introducedAt: null };
+    const c = { lastReviewed: 5, srsStage: 2, dueAt: D(4), introducedAt: null };
+    assert.equal(S.srsAdoptCloudSchedule(w, c), true);
+    assert.equal(w.dueAt, D(4));
+    assert.equal(S.srsAdoptCloudSchedule(w, c), false);
+});
+
+test('srsAdoptCloudSchedule: 雲端沒排程或時間不同 → 不動', () => {
+    const w = { lastReviewed: 5, srsStage: 2, dueAt: D(3), introducedAt: null };
+    assert.equal(S.srsAdoptCloudSchedule(w, { lastReviewed: 5, srsStage: null }), false);
+    assert.equal(S.srsAdoptCloudSchedule(w, { lastReviewed: 4, srsStage: 1, dueAt: D(1) }), false);
+    assert.equal(S.srsAdoptCloudSchedule(w, null), false);
+    assert.equal(w.dueAt, D(3));
+});
+
+test('srsCloudLacksSchedule: 本機有排程、雲端沒有 → 要上傳', () => {
+    assert.equal(S.srsCloudLacksSchedule({ srsStage: 2 }, null), true);
+    assert.equal(S.srsCloudLacksSchedule({ srsStage: 2 }, { srsStage: null }), true);
+    assert.equal(S.srsCloudLacksSchedule({ srsStage: 2 }, { srsStage: 2 }), false);
+    assert.equal(S.srsCloudLacksSchedule({ srsStage: null }, null), false);
+});

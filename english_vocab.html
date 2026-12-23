@@ -3887,7 +3887,7 @@
             messagingSenderId: "75407181747",
             appId: "1:75407181747:web:b2bbe76916ab8ee5eeadc6"
         };
-        const PROGRESS_KEYS = ['wrongCount', 'attempts', 'correctCount', 'streak', 'streakStart', 'lastReviewed', 'mastery', 'errorReasons', 'confusedWith'];
+        const PROGRESS_KEYS = ['wrongCount', 'attempts', 'correctCount', 'streak', 'streakStart', 'lastReviewed', 'mastery', 'errorReasons', 'confusedWith', 'srsStage', 'dueAt', 'introducedAt'];
         const STATES = {
             signedout: ['cloud', '登入同步', '用 Google 登入，同步學習紀錄'],
             syncing: ['cloud-upload', '同步中…', '正在同步學習紀錄'],
@@ -3952,6 +3952,7 @@
                         }
                     });
                     localStorage.setItem(RESET_KEY, String(cloudReset));
+                    migrateSchedule(vocabDB, Date.now()); // 清掉的字排程是 undefined，轉回「新字」
                 }
                 const resetAt = localReset();
                 vocabDB.forEach(w => {
@@ -3962,7 +3963,12 @@
                     if (c && (ct > lt || (ct === lt && !touched(w)))) {
                         PROGRESS_KEYS.forEach(k => { if (c[k] !== undefined && c[k] !== null) w[k] = c[k]; });
                         changed = true;
-                    } else if (touched(w) && (!c || lt > ct)) needPush = true;
+                    } else {
+                        if (touched(w) && (!c || lt > ct)) needPush = true;
+                        // 記憶曲線排程：兩台各自轉換舊進度時以先上傳的為準，雲端還沒有排程就傳上去
+                        if (c && ct === lt && srsAdoptCloudSchedule(w, c)) changed = true;
+                        if (touched(w) && srsCloudLacksSchedule(w, c)) needPush = true;
+                    }
                 });
                 if (changed) {
                     const pending = timer;
