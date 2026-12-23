@@ -70,6 +70,18 @@ test('buildTodayTask: 今天已學的新字扣掉額度、已答完的不再出�
     assert.equal(t.tomorrowCount, 1);
 });
 
+test('buildTodayTask: 指定 Level 先出那一級，學完接下一級，最後才回頭；複習不受影響', () => {
+    const db = [mk('r1', { level: 1, srsStage: 0, dueAt: D(0) }), mk('a1', { level: 1 }),
+        mk('c1', { level: 3 }), mk('c2', { level: 3 }), mk('d1', { level: 4 }), mk('b1', { level: 2 })];
+    const t = S.buildTodayTask(db, NOW, 10, 3);
+    assert.deepEqual(t.reviews.map(w => w.word), ['r1']);
+    assert.deepEqual(t.newWords.map(w => w.word), ['c1', 'c2', 'd1', 'a1', 'b1']);
+    assert.equal(t.startLevelDone, false);
+    db.filter(w => w.level === 3).forEach(w => S.srsIntroduce(w, NOW));
+    const t2 = S.buildTodayTask(db, NOW, 3, 3);
+    assert.deepEqual([t2.newWords.map(w => w.word), t2.startLevelDone], [['d1'], true]);
+});
+
 test('buildTodayTask: 複習超過 50 題不給新字', () => {
     const db = [...Array.from({ length: 51 }, (_, i) => mk('r' + i, { srsStage: 0, dueAt: D(0) })), mk('n')];
     const t = S.buildTodayTask(db, NOW, 10);

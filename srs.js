@@ -41,19 +41,23 @@ function srsQuestionType(w, isNewTest) {
     return w.srsStage <= 3 ? 'cloze' : 'spelling';
 }
 
-function buildTodayTask(db, now, newPerDay) {
+// startLevel：新字從這一級開始，學完往上接，最高級也學完才回頭出較低的級；複習不受影響
+function buildTodayTask(db, now, newPerDay, startLevel = 1) {
     const today = dayStart(now);
     const tomorrow = addDays(today, 1);
     const reviews = db.filter(w => isDue(w, now)).sort((a, b) => a.dueAt - b.dueAt);
     const learnedToday = db.filter(w => w.introducedAt === today).length;
     const newBlockedByHeavy = reviews.length > SRS_HEAVY_REVIEW;
     const quota = newBlockedByHeavy ? 0 : Math.max(0, newPerDay - learnedToday);
-    const newWords = db.filter(w => w.srsStage == null)
-        .sort((a, b) => a.level - b.level || a.index - b.index)
+    const unseen = db.filter(w => w.srsStage == null);
+    const before = w => (w.level < startLevel ? 1 : 0);
+    const newWords = unseen
+        .sort((a, b) => before(a) - before(b) || a.level - b.level || a.index - b.index)
         .slice(0, quota);
     return {
         reviews,
         newWords,
+        startLevelDone: !unseen.some(w => w.level === startLevel),
         dueCount: reviews.length,
         overdueCount: reviews.filter(w => w.dueAt < today).length,
         newBlockedByHeavy,

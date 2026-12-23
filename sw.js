@@ -1,5 +1,5 @@
 /* 單字卡 PWA：網路優先，成功取得的 GET 回應存入快取供離線使用。改了頁面就把 CACHE 版號加一 */
-const CACHE = 'study-app-v14';
+const CACHE = 'study-app-v17';
 const PRECACHE = ['./', 'index.html', 'english_vocab.html', 'japanes_lesson.html', 'manifest.json', 'icons/icon-192.png', 'srs.js'];
 
 self.addEventListener('install', (event) => {

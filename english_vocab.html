@@ -107,10 +107,6 @@
         .sync-btn[data-state="synced"] .icon { color: var(--emerald); }
         .sync-btn[data-state="error"] { color: var(--rose); }
         @media (max-width: 639px) { .sync-btn { padding: 0; } .sync-label { display: none; } }
-        /* 窄螢幕讓出同步按鈕的寬度：先拿掉裝飾用的品牌圖示，再把「弱點特訓」收成圖示＋數字（文字留給螢幕閱讀器） */
-        @media (max-width: 359px) {
-            .weak-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-        }
 
         .brand-box {
             display: flex;
@@ -194,23 +190,6 @@
             box-shadow: var(--shadow-xs);
         }
 
-        .weak-drill-btn {
-            background: var(--rose-light);
-            border: 1px solid #fecdd3;
-            color: #be123c;
-            font-size: 13px;
-            font-weight: 700;
-            padding: 8px 12px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            transition: 0.2s;
-            flex-shrink: 0;
-        }
-
-        .weak-drill-btn:hover { background: #ffe4e6; }
-
         .weak-pill {
             background: var(--rose);
             color: #fff;
@@ -287,6 +266,7 @@
         .today-num small { font-size: 13px; font-weight: 600; color: var(--text-sub); margin-left: 2px; }
         .today-note { font-size: 12px; color: var(--text-sub); margin-top: 4px; }
         .today-setting { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--text-sub); }
+        .today-setting select { flex: 1; min-width: 0; max-width: 320px; height: 44px; border-color: #94a3b8; border-radius: 8px; }
         .today-setting input { width: 64px; height: 44px; border: 1px solid #94a3b8; border-radius: 8px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
         .today-foot { font-size: 12px; color: var(--text-sub); margin-top: 10px; text-align: center; }
         .today-done { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 10px; background: var(--emerald-light); color: #065f46; font-weight: 800; font-size: 15px; }
@@ -737,7 +717,6 @@
 
         /* 圖示（Pulso Icon，ISC 授權）：尺寸跟著字級 */
         .brand-badge { white-space: nowrap; }
-        @media (max-width: 459px) { .brand-icon { display: none; } } /* 放在 .brand-icon 原規則之後才蓋得過 */
         .wb-item { min-width: 0; } /* 記憶點單行截斷不撐寬 grid 欄 */
         .icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex-shrink: 0; }
         #fc-mem-context, #modal-mem-context { white-space: pre-line; }
@@ -801,10 +780,6 @@
             <!-- 雲端同步按鈕：Firebase 載入成功才顯示（先佔位避免版面跳動） -->
             <button id="sync-btn" type="button" class="sync-btn" data-state="signedout" style="visibility:hidden;" aria-label="用 Google 登入，同步學習紀錄" title="用 Google 登入，同步學習紀錄">
                 <i data-ic="cloud"></i><span class="sync-label">登入同步</span>
-            </button>
-            <button onclick="quickStartWeaknessDrill()" class="weak-drill-btn">
-                <span><i data-ic="flame"></i> <span class="weak-label">弱點特訓</span></span>
-                <span id="header-weak-badge" class="weak-pill">0</span>
             </button>
             </div>
         </div>
@@ -2739,7 +2714,6 @@
 
         function updateHeaderBadges() {
             const weakCount = vocabDB.filter(w => w.mastery === 'weak').length;
-            document.getElementById('header-weak-badge').textContent = weakCount;
             const qWeakTag = document.getElementById('quiz-weak-count-tag');
             if (qWeakTag) qWeakTag.textContent = `${weakCount} 字待特訓`;
         }
@@ -2914,17 +2888,36 @@
             renderTodayCard();
         }
 
+        // 新字從哪一級開始（本機設定，不同步）；學完自動接下一級，複習不受影響
+        const TASK_LEVEL_KEY = 'vocab_task_level';
+        function getTaskLevel() {
+            const n = parseInt(localStorage.getItem(TASK_LEVEL_KEY), 10);
+            const max = Math.max(...vocabDB.map(w => w.level));
+            return Number.isFinite(n) && n >= 1 && n <= max ? n : 1;
+        }
+        function setTaskLevel(n) {
+            localStorage.setItem(TASK_LEVEL_KEY, String(parseInt(n, 10) || 1));
+            renderTodayCard();
+        }
+        // 等級名稱沿用測驗頁的下拉，新增等級時不用改兩處
+        function taskLevelOptions(cur) {
+            return [...document.querySelectorAll('#quiz-level-select option')]
+                .filter(o => /^\d+$/.test(o.value))
+                .map(o => `<option value="${o.value}"${+o.value === cur ? ' selected' : ''}>${o.textContent}</option>`).join('');
+        }
+
         function renderTodayCard() {
-            const t = buildTodayTask(vocabDB, Date.now(), getNewPerDay());
+            const level = getTaskLevel();
+            const t = buildTodayTask(vocabDB, Date.now(), getNewPerDay(), level);
             const left = t.dueCount + t.newWords.length;
             const total = t.doneToday + left;
             const newNote = t.newBlockedByHeavy ? '今天複習較多，先不加新字'
-                : (t.learnedToday ? `今天已學 ${t.learnedToday} 個` : '先看學習卡，再測一題');
+                : (t.startLevelDone && t.newWords.length ? `Level ${level} 已學完，接著出 Level ${t.newWords[0].level}`
+                : (t.learnedToday ? `今天已學 ${t.learnedToday} 個` : '先看學習卡，再測一題'));
             document.getElementById('today-card').innerHTML = `
                 <div class="section-header">
                     <div>
                         <div class="section-title">${ICON['calendar-check']} 今日任務</div>
-                        <div class="section-sub">依記憶曲線安排：在快忘掉時回來測一次</div>
                     </div>
                     ${total ? `<div class="today-progress">已完成 ${t.doneToday} / ${total}</div>` : ''}
                 </div>
@@ -2946,6 +2939,11 @@
                     <label for="today-new-per-day">每天新字</label>
                     <input id="today-new-per-day" type="number" min="0" max="30" inputmode="numeric" value="${getNewPerDay()}" onchange="setNewPerDay(this.value)">
                     <span>個（0–30）</span>
+                </div>
+                <div class="today-setting">
+                    <label for="today-task-level">新字從</label>
+                    <select id="today-task-level" onchange="setTaskLevel(this.value)">${taskLevelOptions(level)}</select>
+                    <span>開始</span>
                 </div>
                 <div class="today-foot">明天預計複習 ${t.tomorrowCount} 題</div>
             `;
@@ -3330,7 +3328,7 @@
         }
 
         function startTodayTask() {
-            const t = buildTodayTask(vocabDB, Date.now(), getNewPerDay());
+            const t = buildTodayTask(vocabDB, Date.now(), getNewPerDay(), getTaskLevel());
             if (!t.reviews.length && !t.newWords.length) {
                 showToast('今天沒有要複習或學習的字');
                 return;
@@ -3589,13 +3587,16 @@
                 <div style="font-size:13px; color:var(--text-sub); font-family:monospace; margin-top:4px;">${target.phonetic} (${target.pos})</div>
                 <div style="font-size:20px; font-weight:800; color:var(--brand); margin-top:8px;">${target.meaning}</div>
                 <div style="text-align:left; margin-top:14px; font-size:14px; line-height:1.6; display:flex; flex-direction:column; gap:8px;">
-                    <div><strong>例句：</strong>${target.exampleEn}<br><span style="color:var(--text-sub);">${target.exampleZh}</span></div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                        <div><strong>例句：</strong>${target.exampleEn}<br><span style="color:var(--text-sub);">${target.exampleZh}</span></div>
+                        <button type="button" onclick="speakText(quizPool[quizIdx].exampleEn)" aria-label="朗讀例句" style="background:#fff; border:1px solid #cbd5e1; min-height:44px; padding:6px 12px; border-radius:10px; font-size:12px; font-weight:700; color:var(--brand); flex-shrink:0;">${ICON['volume-2']} 朗讀</button>
+                    </div>
                     <div><strong>${ICON['lightbulb']} 聯想：</strong>${target.memory.assoc}</div>
                     <div><strong>拆解：</strong>${target.memory.root}</div>
                     <div style="color:#be123c;">${target.memory.confuse}</div>
                 </div>
             `;
-            document.getElementById('quiz-answer-area').innerHTML = `<button type="button" class="primary-btn" onclick="taskLearned()">記住了，測我</button>`;
+            document.getElementById('quiz-answer-area').innerHTML = `<button type="button" class="primary-btn" onclick="taskLearned()">下一個</button>`;
             setTimeout(() => speakText(target.word), 250);
         }
 
